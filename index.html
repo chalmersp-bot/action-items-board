@@ -251,6 +251,7 @@ button.chip{font:inherit;font-size:13px}
 @media (min-width:721px){ .task .meta-m{display:contents} }
 /* phone: filters and the add bar tuck away so the tasks get the screen */
 #filtersToggle,#fab,#addClose{display:none}
+.task .tfull,.task .tnote{display:none}
 #filtersToggle[hidden]{display:none!important}
 @media (max-width:720px){
   .topin{flex-wrap:nowrap;padding-block:10px 8px;gap:8px}
@@ -268,6 +269,13 @@ button.chip{font:inherit;font-size:13px}
   #fab[hidden]{display:none}
   #addClose{display:inline-block;background:none;border:1px solid var(--line);border-radius:10px;padding:9px 12px;font:inherit;color:var(--muted);cursor:pointer}
   main{padding-bottom:96px}
+  .task .pop{display:none!important}
+  .task .tfull{display:block;font-weight:500;font-size:15px;line-height:1.35;padding:4px 0 2px;word-break:break-word;cursor:text}
+  .task.done .tfull{color:var(--muted);text-decoration:line-through}
+  .task .tnote{display:block;font-size:12.5px;line-height:1.4;color:var(--muted);white-space:pre-wrap;word-break:break-word;padding:0 0 4px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+  .task .ttl input[data-field="title"]{display:none}
+  .task .ttl.editing input[data-field="title"]{display:block}
+  .task .ttl.editing .tfull,.task .ttl.editing .tnote{display:none}
 }
 </style>
 </head>
@@ -748,7 +756,10 @@ function rowHtml(t, showAssignee){
   var circleDone = t._template ? mineDone : t.status==='Completed';
   return '<div class="trow task'+(t.status==='Completed'?' done':'')+(notesOpen?' notes-open':'')+'" data-id="'+esc(t.id)+'"'+(t._template?' data-shared="'+(mineDone?'1':'0')+'"':'')+'>'+
     '<div class="cell c-sc"><button class="sc '+scCls+'" data-act="toggle" aria-label="'+scLabel+'" title="'+scLabel+'">'+(circleDone?ICON_CHECK:'')+'</button></div>'+
-    '<div class="ttl"><input type="text" value="'+esc(t.title)+'" data-field="title" aria-label="Task title" title="'+esc(t.title)+'"'+(ro?' readonly':'')+'>'+
+    '<div class="ttl">'+
+      '<div class="tfull"'+(ro?'':' data-act="edit-title" role="button" tabindex="0" aria-label="Edit title"')+'>'+esc(t.title)+'</div>'+
+      (t.notes && !notesOpen ? '<div class="tnote">'+esc(t.notes)+'</div>' : '')+
+      '<input type="text" value="'+esc(t.title)+'" data-field="title" aria-label="Task title" title="'+esc(t.title)+'"'+(ro?' readonly':'')+'>'+
       subLine(t)+
       (notesOpen ? '' : '<div class="pop" aria-hidden="true">'+esc(t.title)+(t.notes?'<span class="pn2">'+esc(t.notes)+'</span>':'')+'</div>')+'</div>'+
     '<div class="meta-m">'+
@@ -1127,6 +1138,13 @@ function wireRowEvents(){
     if(stSel) stSel.addEventListener('focus', function(){ stSel.dataset.prev = stSel.value; });
     if(stSel) stSel.addEventListener('change', function(){
       if(stSel.value==='Completed' && !fStatuses.has('Completed')) showUndo(id, stSel.dataset.prev||'Not Started');
+    });
+    var tf=row.querySelector('[data-act="edit-title"]');
+    if(tf) tf.addEventListener('click', function(){
+      var box=tf.parentNode, inp=box.querySelector('input[data-field="title"]');
+      box.classList.add('editing'); inp.focus();
+      try{ inp.setSelectionRange(inp.value.length, inp.value.length); }catch(e){}
+      inp.addEventListener('blur', function(){ box.classList.remove('editing'); }, {once:true});
     });
     var nb=row.querySelector('[data-act="notes"]');
     if(nb) nb.addEventListener('click', function(){
