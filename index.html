@@ -6,6 +6,10 @@
 <title>Action Items Board</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='5' fill='%232954a6'/%3E%3Cpath d='M6 12l4 4 8-8' stroke='white' stroke-width='2.4' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 <meta name="theme-color" content="#2954a6">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Action Items">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap">
 <style>
@@ -247,6 +251,7 @@ button.chip{font:inherit;font-size:13px}
 @media (min-width:721px){ .task .meta-m{display:contents} }
 /* phone: filters and the add bar tuck away so the tasks get the screen */
 #filtersToggle,#fab,#addClose{display:none}
+#filtersToggle[hidden]{display:none!important}
 @media (max-width:720px){
   .topin{flex-wrap:nowrap;padding-block:10px 8px;gap:8px}
   h1{font-size:19px;white-space:nowrap}
@@ -486,29 +491,63 @@ async function safeSingle(query){
   }catch(e){ return null; }
 }
 
-/* ---------- login (magic link) ---------- */
+/* ---------- login (email link or 6-digit code) ---------- */
+// A Home Screen app on iPhone keeps its own sign-in, separate from Safari. The email link
+// opens in Safari, so the Home Screen app signs in with the code from the same email instead.
+function isStandalone(){ return (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone===true; }
 function renderLogin(){
   $('#whoami').hidden=true; $('#controls').hidden=true; $('#statline').hidden=true; $('#addbar').hidden=true;
+  var ft=document.getElementById('filtersToggle'), fab=document.getElementById('fab'); if(ft) ft.hidden=true; if(fab) fab.hidden=true;
+  var saved=''; try{ saved=localStorage.getItem('aib-email')||''; }catch(e){}
   $('#main').innerHTML =
     '<div class="gate">'+
       '<h2>Sign in</h2>'+
-      '<p>Enter your email — we\'ll send a one-click sign-in link. No password needed.</p>'+
+      '<p>Enter your email and we\'ll send you a sign-in email. No password needed.</p>'+
       '<div id="loginMsg"></div>'+
-      '<input type="email" id="loginEmail" placeholder="you@company.com" autocomplete="email">'+
-      '<button id="loginGo">Send sign-in link</button>'+
+      '<input type="email" id="loginEmail" placeholder="you@company.com" autocomplete="email" value="'+esc(saved)+'">'+
+      '<button id="loginGo">Email me a sign-in code</button>'+
+      '<div id="codeStep" hidden>'+
+        '<input type="text" id="loginCode" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="Code from the email" style="margin-top:14px;letter-spacing:.2em;text-align:center;font-size:18px">'+
+        '<button id="codeGo">Sign in</button>'+
+        '<p style="margin:12px 0 0;font-size:12px">'+(isStandalone()
+          ? 'On the Home Screen app, type the code. Tapping the link in the email opens Safari instead of this app.'
+          : 'You can also just tap the link in the email.')+'</p>'+
+      '</div>'+
     '</div>';
-  $('#loginGo').addEventListener('click', async function(){
+  async function send(){
     var email = $('#loginEmail').value.trim().toLowerCase();
     if(!email || email.indexOf('@')<0) return;
+    try{ localStorage.setItem('aib-email', email); }catch(e){}
     $('#loginGo').disabled = true; $('#loginGo').textContent='Sending…';
-    try{
-      await sb.auth.signInWithOtp({ email: email, options: { emailRedirectTo: window.location.origin + window.location.pathname } });
-      $('#loginMsg').innerHTML = '<p class="msg">Check your email for a sign-in link, then come back to this tab.</p>';
-    }catch(e){
-      $('#loginMsg').innerHTML = '<p class="err">Couldn\'t send that — check the address and try again.</p>';
+    var res = null;
+    try{ res = await sb.auth.signInWithOtp({ email: email, options: { emailRedirectTo: window.location.origin + window.location.pathname } }); }catch(e){ res = {error:e}; }
+    if(res && res.error){
+      $('#loginMsg').innerHTML = '<p class="err">Couldn\'t send that. If you just asked for one, wait a minute and try again.</p>';
+    } else {
+      $('#loginMsg').innerHTML = '<p class="msg">Sent. Check your email for the code.</p>';
+      $('#codeStep').hidden = false; $('#loginCode').focus();
     }
-    $('#loginGo').disabled = false; $('#loginGo').textContent='Send sign-in link';
-  });
+    $('#loginGo').disabled = false; $('#loginGo').textContent='Send a new code';
+  }
+  async function verify(){
+    var email = $('#loginEmail').value.trim().toLowerCase();
+    var code = $('#loginCode').value.replace(/\D/g,'');
+    if(!email || code.length < 6) return;
+    $('#codeGo').disabled = true; $('#codeGo').textContent='Checking…';
+    var res = null;
+    try{ res = await sb.auth.verifyOtp({ email: email, token: code, type: 'email' }); }catch(e){ res = {error:e}; }
+    if(res && res.error){
+      $('#loginMsg').innerHTML = '<p class="err">That code didn\'t work. Check it, or send a new one.</p>';
+      $('#codeGo').disabled = false; $('#codeGo').textContent='Sign in';
+      return;
+    }
+    var sess = res && res.data && res.data.session;
+    if(sess && sess.user && sess.user.email) afterSignIn(sess.user.email.toLowerCase());
+  }
+  $('#loginGo').addEventListener('click', send);
+  $('#loginEmail').addEventListener('keydown', function(e){ if(e.key==='Enter') send(); });
+  $('#codeGo').addEventListener('click', verify);
+  $('#loginCode').addEventListener('keydown', function(e){ if(e.key==='Enter') verify(); });
 }
 
 /* ---------- claim gate (non-admin, first time or "not you?") ---------- */
