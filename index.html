@@ -110,6 +110,9 @@ main{padding-bottom:64px}
 .own{appearance:none;-webkit-appearance:none;border:none;border-radius:999px;height:28px;width:108px;padding:0 10px;font:inherit;font-size:12px;font-weight:700;color:#fff;cursor:pointer;text-align:center;text-align-last:center}
 .own option{color:var(--ink);background:var(--surface);font-weight:500}
 #newOwnerName{min-width:150px}
+#undoToast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%) translateY(20px);opacity:0;pointer-events:none;background:#15202b;color:#fff;padding:10px 14px;border-radius:10px;font-size:14px;z-index:30;transition:opacity .2s,transform .2s;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+#undoToast.show{opacity:1;transform:translateX(-50%) translateY(0);pointer-events:auto}
+#undoToast button{background:none;border:none;color:#8fb4ff;font:inherit;font-weight:700;cursor:pointer;margin-left:8px}
 /* priority */
 .pri{appearance:none;-webkit-appearance:none;border:1px solid var(--line);border-radius:999px;height:26px;padding:0 10px;font:inherit;font-size:12px;font-weight:600;background:var(--surface);color:var(--muted);cursor:pointer;text-align:center;text-align-last:center;width:82px}
 .pri:not([class*="p-"]){border-color:transparent;background:none}
@@ -183,7 +186,7 @@ main{padding-bottom:64px}
 </div>
 <div class="wrap controls" id="controls" hidden>
   <input type="search" id="search" placeholder="Search tasks" aria-label="Search tasks">
-  <select id="fStatus" aria-label="Filter by status"><option value="all">All statuses</option><option>Not Started</option><option>In Process</option><option>Completed</option></select>
+  <select id="fStatus" aria-label="Filter by status"><option value="open">Open tasks</option><option>Not Started</option><option>In Process</option><option>Completed</option><option value="all">All, incl. completed</option></select>
   <select id="fPriority" aria-label="Filter by priority"><option value="all">All priorities</option><option>High</option><option>Medium</option><option>Low</option></select>
   <select id="sortBy" aria-label="Sort by">
     <option value="due">Sort: due date</option>
@@ -238,7 +241,7 @@ var PRIORITIES=["High","Medium","Low"];
 
 var sb = null;
 var meEmail = null, isAdmin = false, claimedName = null;
-var view='list', fStatus='all', fPriority='all', search='', sortBy='due';
+var view='list', fStatus='open', fPriority='all', search='', sortBy='due';
 var addMoreOpen=false;
 var groupBy='person', fOwner='all';
 var openNotes=new Set(), collapsedGroups=new Set();
@@ -498,8 +501,9 @@ function renderAdmin(){
   names.forEach(function(name){
     var list = byName[name];
     if(!list || !list.length) return;
-    var realCount = list.filter(function(t){return !t._template;}).length;
-    var done = list.filter(function(t){return t.status==='Completed' && !t._template;}).length;
+    var allForName = adminTasks.filter(function(t){ return t.assignee===name && !t._template; });
+    var realCount = allForName.length;
+    var done = allForName.filter(function(t){return t.status==='Completed';}).length;
     var claimed = name==='Paul' ? true : !!rosterRows[name];
     var badge = name==='Leaders' ? '<span class="badge pending">Shared template</span>' : (claimed ? '<span class="badge claimed">Claimed</span>' : '<span class="badge pending">Not opened yet</span>');
     groups.push({key:'p:'+name, label:name, badge:badge, count: name==='Leaders' ? list.length+' tasks' : done+' of '+realCount+' done', tasks:list});
@@ -511,7 +515,8 @@ function renderAdmin(){
 function applyFilters(tasks){
   var q = search.trim().toLowerCase();
   return tasks.filter(function(t){
-    if(fStatus!=='all' && t.status!==fStatus) return false;
+    if(fStatus==='open'){ if(t.status==='Completed') return false; }
+    else if(fStatus!=='all' && t.status!==fStatus) return false;
     if(fPriority!=='all' && t.priority!==fPriority) return false;
     if(fOwner!=='all' && t.assignee!==fOwner) return false;
     if(q && (t.title||'').toLowerCase().indexOf(q)<0 && (t.notes||'').toLowerCase().indexOf(q)<0) return false;
@@ -602,6 +607,15 @@ function renderTable(groups, showAssignee){
   markLongTitles();
 }
 // Flag rows whose title is cut off so hovering shows the full text
+var undoTimer=null;
+function showUndo(id, prevStatus){
+  var t=document.getElementById('undoToast');
+  if(!t){ t=document.createElement('div'); t.id='undoToast'; document.body.appendChild(t); }
+  t.innerHTML='Task completed and hidden. <button type="button">Undo</button>';
+  t.className='show';
+  t.querySelector('button').onclick=function(){ t.className=''; patchTask(id,{status:prevStatus}); };
+  clearTimeout(undoTimer); undoTimer=setTimeout(function(){ t.className=''; }, 6000);
+}
 function markLongTitles(){
   document.querySelectorAll('.task .ttl').forEach(function(box){
     var inp = box.querySelector('input');
@@ -773,7 +787,14 @@ function wireRowEvents(){
     var sc=row.querySelector('[data-act="toggle"]');
     if(sc) sc.addEventListener('click', function(){
       var done = row.classList.contains('done');
+      var prev = (row.querySelector('[data-field="status"]')||{}).value || 'Not Started';
       patchTask(id, {status: done ? 'Not Started' : 'Completed'});
+      if(!done && fStatus!=='Completed' && fStatus!=='all') showUndo(id, prev);
+    });
+    var stSel=row.querySelector('select[data-field="status"]');
+    if(stSel) stSel.addEventListener('focus', function(){ stSel.dataset.prev = stSel.value; });
+    if(stSel) stSel.addEventListener('change', function(){
+      if(stSel.value==='Completed' && fStatus!=='Completed' && fStatus!=='all') showUndo(id, stSel.dataset.prev||'Not Started');
     });
     var nb=row.querySelector('[data-act="notes"]');
     if(nb) nb.addEventListener('click', function(){
