@@ -507,8 +507,9 @@ function renderLogin(){
       '<div id="loginMsg"></div>'+
       '<input type="email" id="loginEmail" placeholder="you@company.com" autocomplete="email" value="'+esc(saved)+'">'+
       '<button id="loginGo">'+(CODE_IN_EMAIL?'Email me a sign-in code':'Send sign-in link')+'</button>'+
-      '<div id="codeStep" hidden>'+
-        '<input type="text" id="loginCode" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="Code from the email" style="margin-top:14px;letter-spacing:.2em;text-align:center;font-size:18px">'+
+      '<div id="codeStep"'+(CODE_IN_EMAIL?'':' hidden')+'>'+
+        '<p style="margin:18px 0 8px;font-size:13px;color:var(--ink);font-weight:600">Have a code? Enter it here</p>'+
+        '<input type="text" id="loginCode" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="Code from the email" style="letter-spacing:.2em;text-align:center;font-size:18px">'+
         '<button id="codeGo">Sign in</button>'+
         '<p style="margin:12px 0 0;font-size:12px">'+(isStandalone()
           ? 'On the Home Screen app, type the code. Tapping the link in the email opens Safari instead of this app.'
