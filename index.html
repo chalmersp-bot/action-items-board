@@ -61,21 +61,65 @@ main{padding-bottom:64px}
 .badge.pending{background:var(--warn-soft);color:var(--warn)}
 .badge.claimed{background:var(--ok-soft);color:var(--ok)}
 
-.group{margin-top:18px}
-.grouphead{display:flex;align-items:center;gap:10px;padding:6px 2px;border-bottom:1px solid var(--line);margin-bottom:6px}
-.grouphead h3{font-size:15px}
-.grouphead .count{color:var(--muted);font-size:13px}
-.row{display:grid;grid-template-columns:1fr auto auto auto auto;gap:10px;align-items:start;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:6px}
-.row.done{opacity:.6}
-.row .title{min-width:0}
-.row .title input[type=text]{width:100%;border:none;background:none;padding:4px 0;font-weight:500}
-.row .title input[type=text]:focus{outline:1px solid var(--accent);border-radius:6px;padding:4px 6px}
-.row .notes{grid-column:1/-1;min-width:0}
-.row .notes textarea{width:100%;min-height:32px;resize:vertical;font-size:13px}
-.row select,.row input[type=date]{font-size:13px;padding:7px 9px}
-.row .del{background:none;border:none;color:var(--muted);cursor:pointer;font-size:16px;line-height:1;padding:6px}
-.row .del:hover{color:var(--danger)}
-.assign{font-size:12px;font-weight:600;color:var(--muted);align-self:center}
+/* ---- table list view ---- */
+.table{background:var(--surface);border:1px solid var(--line);border-radius:12px;margin-top:14px;overflow:hidden}
+.trow{display:grid;grid-template-columns:32px minmax(0,1fr) 104px 128px 64px 92px 56px;align-items:center;column-gap:10px;padding:0 14px}
+.thead{font-size:12px;color:var(--muted);font-weight:500;border-bottom:1px solid var(--line);padding-block:10px;background:var(--surface)}
+.thead > div:nth-child(n+3){text-align:center}
+.ghead{display:flex;align-items:center;gap:8px;width:100%;padding:12px 14px 8px;background:none;border:none;border-bottom:1px solid var(--line);font:inherit;color:var(--muted);cursor:pointer;text-align:left}
+.ghead .chev{display:inline-block;width:14px;transition:transform .15s;font-size:11px}
+.ghead.collapsed .chev{transform:rotate(-90deg)}
+.ghead .gname{color:var(--ink);font-weight:600;font-size:14px}
+.ghead .count{font-size:12px}
+.ghead .badge{margin-left:2px}
+.task{border-bottom:1px solid var(--line);padding-block:7px}
+.task:last-child{border-bottom:none}
+.task:hover{background:color-mix(in srgb,var(--accent-soft) 35%,transparent)}
+.task .cell{display:flex;justify-content:center;align-items:center;min-width:0}
+.task .ttl{min-width:0}
+.task .ttl input{width:100%;border:1px solid transparent;background:none;padding:6px 6px;margin-left:-6px;font-weight:500;font-size:15px;border-radius:6px}
+.task .ttl input:hover{border-color:var(--line)}
+.task .ttl input:focus{outline:none;border-color:var(--accent);background:var(--surface)}
+.task.done .ttl input{color:var(--muted);text-decoration:line-through;text-decoration-color:color-mix(in srgb,var(--muted) 50%,transparent)}
+/* status circle */
+.sc{width:22px;height:22px;border-radius:50%;border:2px solid var(--line);background:var(--surface);cursor:pointer;padding:0;display:grid;place-items:center;color:#fff;flex:none}
+.sc:hover{border-color:var(--ok)}
+.sc.s-prog{border-color:var(--warn);background:conic-gradient(var(--warn) 0 50%,var(--surface) 50% 100%)}
+.sc.s-done{border-color:var(--ok);background:var(--ok)}
+.sc svg{width:12px;height:12px}
+/* due chip */
+.chip{position:relative;display:inline-flex;align-items:center;justify-content:center;min-width:76px;height:30px;padding:0 10px;border:1px solid var(--line);border-radius:6px;background:var(--surface);font-size:13px;color:var(--ink);cursor:pointer;white-space:nowrap}
+.chip.empty-d{color:var(--muted)}
+.chip.overdue{color:var(--danger);border-color:color-mix(in srgb,var(--danger) 45%,var(--line));background:var(--danger-soft)}
+.chip.soon{color:var(--warn);border-color:color-mix(in srgb,var(--warn) 45%,var(--line))}
+.chip input[type=date]{position:absolute;inset:0;opacity:0;width:100%;height:100%;border:none;padding:0;cursor:pointer}
+/* stage pill */
+.pill{appearance:none;-webkit-appearance:none;border:none;border-radius:999px;height:28px;width:112px;padding:0 10px;text-align:center;text-align-last:center;font:inherit;font-size:13px;font-weight:600;color:#fff;cursor:pointer}
+.pill.st-ns{background:#4aa8e8}
+.pill.st-ip{background:#f39c12}
+.pill.st-done{background:#2fbf71}
+.pill option{color:var(--ink);background:var(--surface)}
+/* avatar */
+.av{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:700;color:#fff;letter-spacing:.02em;flex:none}
+/* priority */
+.pri{appearance:none;-webkit-appearance:none;border:1px solid var(--line);border-radius:999px;height:26px;padding:0 10px;font:inherit;font-size:12px;font-weight:600;background:var(--surface);color:var(--muted);cursor:pointer;text-align:center;text-align-last:center;width:82px}
+.pri:not([class*="p-"]){border-color:transparent;background:none}
+.notesrow textarea:focus{outline:none;border-color:var(--accent)}
+.pri.p-high{background:var(--hi-soft);color:var(--hi);border-color:transparent}
+.pri.p-medium{background:var(--med-soft);color:var(--med);border-color:transparent}
+.pri.p-low{background:var(--low-soft);color:var(--low);border-color:transparent}
+/* row actions */
+.acts{display:flex;gap:2px;justify-content:flex-end}
+.ib{background:none;border:none;color:var(--muted);cursor:pointer;width:26px;height:26px;border-radius:6px;display:grid;place-items:center;padding:0;position:relative}
+.ib:hover{background:var(--bg);color:var(--ink)}
+.ib.del:hover{color:var(--danger)}
+.ib svg{width:15px;height:15px}
+.ib.has-notes::after{content:"";position:absolute;top:4px;right:4px;width:6px;height:6px;border-radius:50%;background:var(--accent)}
+.task .del{opacity:0}
+.task:hover .del,.task:focus-within .del{opacity:1}
+.notesrow{grid-column:2/-1;padding:4px 0 6px}
+.notesrow textarea{width:100%;min-height:56px;resize:vertical;font-size:13px}
+.who-line{font-size:11px;color:var(--muted);font-weight:600;margin-top:-2px}
 
 .board{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:14px}
 .col{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:10px;min-width:0}
@@ -107,9 +151,19 @@ main{padding-bottom:64px}
 
 @media (max-width:720px){
   .board{grid-template-columns:1fr}
-  .row{grid-template-columns:1fr}
-  .row .assign{order:-1}
+  .thead{display:none}
+  .trow.task{grid-template-columns:28px minmax(0,1fr) auto;grid-template-areas:"sc ttl acts" ". meta meta";row-gap:6px;padding-inline:10px}
+  .task .c-sc{grid-area:sc}
+  .task .ttl{grid-area:ttl}
+  .task .acts{grid-area:acts}
+  .task .meta-m{grid-area:meta;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+  .task .del{opacity:1}
+  .task .meta-m .cell:has(.pri:not([class*="p-"])){display:none}
+  .task .pri{width:auto}
+  .controls select{flex:1 1 40%}
+  .notesrow{grid-column:2/-1}
 }
+@media (min-width:721px){ .task .meta-m{display:contents} }
 </style>
 </head>
 <body>
@@ -128,6 +182,8 @@ main{padding-bottom:64px}
     <option value="status">Sort: status</option>
     <option value="az">Sort: A–Z</option>
   </select>
+  <select id="fOwner" aria-label="Filter by owner" hidden><option value="all">All owners</option></select>
+  <select id="groupBy" aria-label="Group by" hidden><option value="person">Group: person</option><option value="due">Group: due date</option></select>
   <span class="seg" role="group" aria-label="View">
     <button id="viewList" aria-pressed="true">List</button>
     <button id="viewBoard" aria-pressed="false">Board</button>
@@ -174,6 +230,9 @@ var sb = null;
 var meEmail = null, isAdmin = false, claimedName = null;
 var view='list', fStatus='all', fPriority='all', search='', sortBy='due';
 var addMoreOpen=false;
+var groupBy='person', fOwner='all';
+var openNotes=new Set(), collapsedGroups=new Set();
+var renderPending=false;
 var rosterRows = {};   // name -> email (admin view)
 var pollTimer = null;
 
@@ -183,7 +242,7 @@ function esc(s){
     return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
   });
 }
-function todayStr(){ var d=new Date(); return d.toISOString().slice(0,10); }
+function todayStr(){ var d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
 function addDaysStr(base, n){
   var d=new Date(base+'T00:00:00Z'); d.setUTCDate(d.getUTCDate()+n); return d.toISOString().slice(0,10);
 }
@@ -355,7 +414,7 @@ async function loadPersonal(){
   try{
     var res = await sb.from('tasks').select('*').order('due_date', {ascending:true, nullsFirst:false});
     personalTasks = ((res && res.data) || []).map(fromRow);
-    renderPersonal();
+    if(isEditing()) renderPending=true; else renderPersonal();
   }catch(e){}
 }
 
@@ -363,7 +422,7 @@ function renderPersonal(){
   renderStatline(personalTasks);
   var filtered = applyFilters(personalTasks);
   if(view==='board') renderBoard(filtered, false);
-  else renderList(filtered, false);
+  else renderTable(groupByDue(filtered), false);
 }
 
 /* ---------- admin ---------- */
@@ -375,6 +434,9 @@ function initAdmin(){
   $('#signoutBtn').addEventListener('click', function(){ sb.auth.signOut(); });
   $('#controls').hidden=false; $('#statline').hidden=false; $('#addbar').hidden=false;
   $('#addAssignee').hidden=false;
+  $('#groupBy').hidden=false;
+  $('#fOwner').hidden=false;
+  $('#fOwner').innerHTML = '<option value="all">All owners</option>'+['Paul'].concat(ROSTER.map(function(r){return r.name;})).map(function(n){return '<option value="'+esc(n)+'">'+esc(n)+'</option>';}).join('');
   $('#addAssignee').innerHTML = '<option value="Paul">Paul</option>'+ROSTER.map(function(r){return '<option value="'+esc(r.name)+'">'+esc(r.name)+'</option>';}).join('');
   wireControls();
   wireAddForm(true);
@@ -390,32 +452,29 @@ async function loadAdmin(){
     adminTasks = ((tRes && tRes.data) || []).map(fromRow);
     rosterRows = {};
     ((rRes && rRes.data) || []).forEach(function(r){ rosterRows[r.name] = r.email; });
-    renderAdmin();
+    if(isEditing()) renderPending=true; else renderAdmin();
   }catch(e){}
 }
 
 function renderAdmin(){
-  renderStatline(adminTasks.filter(function(t){ return !t._template; }));
+  renderStatline(adminTasks.filter(function(t){ return !t._template && (fOwner==='all' || t.assignee===fOwner); }));
   var filtered = applyFilters(adminTasks);
   if(view==='board'){ renderBoard(filtered, true); return; }
+  if(groupBy==='due'){ renderTable(groupByDue(filtered.filter(function(t){return !t._template;})), true); return; }
   var byName={};
   filtered.forEach(function(t){ (byName[t.assignee]=byName[t.assignee]||[]).push(t); });
   var names = ['Paul'].concat(ROSTER.map(function(r){return r.name;}));
-  var html='';
+  var groups = [];
   names.forEach(function(name){
     var list = byName[name];
     if(!list || !list.length) return;
     var realCount = list.filter(function(t){return !t._template;}).length;
     var done = list.filter(function(t){return t.status==='Completed' && !t._template;}).length;
     var claimed = name==='Paul' ? true : !!rosterRows[name];
-    var statusBadge = name==='Leaders' ? '' : (claimed ? '<span class="badge claimed">Claimed</span>' : '<span class="badge pending">Not opened yet</span>');
-    html += '<div class="group"><div class="grouphead"><h3>'+esc(name)+'</h3>'+statusBadge+'<span class="count">'+done+' of '+realCount+' done</span></div>';
-    html += list.map(function(t){ return rowHtml(t, true); }).join('');
-    html += '</div>';
+    var badge = name==='Leaders' ? '<span class="badge pending">Shared template</span>' : (claimed ? '<span class="badge claimed">Claimed</span>' : '<span class="badge pending">Not opened yet</span>');
+    groups.push({key:'p:'+name, label:name, badge:badge, count: name==='Leaders' ? list.length+' tasks' : done+' of '+realCount+' done', tasks:list});
   });
-  if(!html) html = '<div class="empty">No tasks match. Add one below.</div>';
-  $('#main').innerHTML = html;
-  wireRowEvents();
+  renderTable(groups, true);
 }
 
 /* ---------- shared rendering ---------- */
@@ -424,6 +483,7 @@ function applyFilters(tasks){
   return tasks.filter(function(t){
     if(fStatus!=='all' && t.status!==fStatus) return false;
     if(fPriority!=='all' && t.priority!==fPriority) return false;
+    if(fOwner!=='all' && t.assignee!==fOwner) return false;
     if(q && (t.title||'').toLowerCase().indexOf(q)<0 && (t.notes||'').toLowerCase().indexOf(q)<0) return false;
     return true;
   }).sort(function(a,b){
@@ -443,23 +503,68 @@ function renderStatline(tasks){
   $('#statline').innerHTML = '<span>'+done+' of '+total+' completed</span><div class="bar"><i style="width:'+pct+'%"></i></div>';
 }
 
+var AV_COLORS=['#e8743b','#2954a6','#2fbf71','#9b59b6','#e84a7a','#16a2b8','#c0872b','#6c5ce7','#d35454','#3d8b6e'];
+function avColor(name){ var h=0; name=name||''; for(var i=0;i<name.length;i++){ h=(h*31+name.charCodeAt(i))>>>0; } return AV_COLORS[h%AV_COLORS.length]; }
+function initials(name){ name=(name||'?').trim(); if(name==='Leaders') return 'LD'; var parts=name.split(/\s+/); return (parts[0][0]+(parts[1]?parts[1][0]:(parts[0][1]||''))).toUpperCase(); }
+function stClass(s){ return s==='Completed'?'st-done':(s==='In Process'?'st-ip':'st-ns'); }
+var ICON_CHECK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+var ICON_NOTE='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg>';
+var ICON_DEL='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+
+function groupByDue(tasks){
+  var today=todayStr(), tmr=addDaysStr(today,1), wk=addDaysStr(today,7);
+  var order=[['overdue','Overdue'],['today','Today'],['tomorrow','Tomorrow'],['week','Next 7 days'],['later','Later'],['nodate','No due date'],['done','Completed']];
+  var buckets={}; order.forEach(function(o){ buckets[o[0]]=[]; });
+  tasks.forEach(function(t){
+    var b;
+    if(t.status==='Completed') b='done';
+    else if(!t.due) b='nodate';
+    else if(t.due<today) b='overdue';
+    else if(t.due===today) b='today';
+    else if(t.due===tmr) b='tomorrow';
+    else if(t.due<=wk) b='week';
+    else b='later';
+    buckets[b].push(t);
+  });
+  return order.filter(function(o){ return buckets[o[0]].length; }).map(function(o){
+    return {key:'d:'+o[0], label:o[1], count:buckets[o[0]].length+(buckets[o[0]].length===1?' task':' tasks'), tasks:buckets[o[0]],
+      badge: o[0]==='overdue' ? '<span class="badge overdue">Needs attention</span>' : ''};
+  });
+}
+
 function rowHtml(t, showAssignee){
   var di = dueInfo(t.due, t.status);
-  var templateNote = t._template ? ' <span class="badge pending">Shared template</span>' : '';
-  return '<div class="row'+(t.status==='Completed'?' done':'')+'" data-id="'+esc(t.id)+'">'+
-    (showAssignee ? '<div class="assign">'+esc(t.assignee||'')+templateNote+'</div>' : '')+
-    '<div class="title"><input type="text" value="'+esc(t.title)+'" data-field="title" aria-label="Task title"></div>'+
-    '<select data-field="status" aria-label="Status">'+STATUS.map(function(s){return '<option'+(s===t.status?' selected':'')+'>'+s+'</option>';}).join('')+'</select>'+
-    '<select data-field="priority" aria-label="Priority"><option value="">No priority</option>'+PRIORITIES.map(function(p){return '<option'+(p===t.priority?' selected':'')+'>'+p+'</option>';}).join('')+'</select>'+
-    '<input type="date" data-field="due" value="'+esc(t.due||'')+'" aria-label="Due date">'+
-    '<button class="del" data-act="del" aria-label="Delete task" title="Delete">×</button>'+
-    '<div class="notes"><textarea data-field="notes" placeholder="Notes…" aria-label="Notes">'+esc(t.notes)+'</textarea></div>'+
+  var scCls = t.status==='Completed' ? 's-done' : (t.status==='In Process' ? 's-prog' : '');
+  var scLabel = t.status==='Completed' ? 'Mark not started' : 'Mark completed';
+  var chipCls = !t.due ? 'empty-d' : (di.cls==='overdue' ? 'overdue' : (di.cls==='soon' ? 'soon' : ''));
+  var chipText = t.due ? fmtShort(t.due) : 'Set date';
+  var notesOpen = openNotes.has(t.id);
+  var who = t.assignee || '';
+  return '<div class="trow task'+(t.status==='Completed'?' done':'')+'" data-id="'+esc(t.id)+'">'+
+    '<div class="cell c-sc"><button class="sc '+scCls+'" data-act="toggle" aria-label="'+scLabel+'" title="'+scLabel+'">'+(t.status==='Completed'?ICON_CHECK:'')+'</button></div>'+
+    '<div class="ttl"><input type="text" value="'+esc(t.title)+'" data-field="title" aria-label="Task title"></div>'+
+    '<div class="meta-m">'+
+      '<div class="cell"><label class="chip '+chipCls+'" title="'+esc(di.label)+'"><span>'+esc(chipText)+'</span><input type="date" data-field="due" value="'+esc(t.due||'')+'" aria-label="Due date"></label></div>'+
+      '<div class="cell"><select class="pill '+stClass(t.status)+'" data-field="status" aria-label="Status">'+STATUS.map(function(s){return '<option'+(s===t.status?' selected':'')+'>'+s+'</option>';}).join('')+'</select></div>'+
+      '<div class="cell"><span class="av" style="background:'+avColor(who)+'" title="'+esc(who)+'">'+esc(initials(who))+'</span></div>'+
+      '<div class="cell"><select class="pri '+(t.priority?'p-'+t.priority.toLowerCase():'')+'" data-field="priority" aria-label="Priority"><option value="">—</option>'+PRIORITIES.map(function(p){return '<option'+(p===t.priority?' selected':'')+'>'+p+'</option>';}).join('')+'</select></div>'+
+    '</div>'+
+    '<div class="acts"><button class="ib'+(t.notes?' has-notes':'')+'" data-act="notes" aria-label="Notes" aria-expanded="'+notesOpen+'" title="Notes">'+ICON_NOTE+'</button>'+
+      '<button class="ib del" data-act="del" aria-label="Delete task" title="Delete">'+ICON_DEL+'</button></div>'+
+    (notesOpen ? '<div class="notesrow"><textarea data-field="notes" placeholder="Add notes…" aria-label="Notes">'+esc(t.notes)+'</textarea></div>' : '')+
   '</div>';
 }
 
-function renderList(tasks, showAssignee){
-  if(!tasks.length){ $('#main').innerHTML='<div class="empty">No tasks match. Add one below.</div>'; return; }
-  $('#main').innerHTML = tasks.map(function(t){ return rowHtml(t, showAssignee); }).join('');
+function renderTable(groups, showAssignee){
+  if(!groups.length){ $('#main').innerHTML='<div class="empty" style="margin-top:14px">No tasks match. Add one below.</div>'; return; }
+  var html = '<div class="table"><div class="trow thead"><div></div><div>Title</div><div>Due date</div><div>Status</div><div>Owner</div><div>Priority</div><div></div></div>';
+  groups.forEach(function(g){
+    var collapsed = collapsedGroups.has(g.key);
+    html += '<button class="ghead'+(collapsed?' collapsed':'')+'" data-group="'+esc(g.key)+'" aria-expanded="'+(!collapsed)+'"><span class="chev">▼</span><span class="gname">'+esc(g.label)+'</span>'+(g.badge||'')+'<span class="count">'+esc(g.count)+'</span></button>';
+    if(!collapsed) html += g.tasks.map(function(t){ return rowHtml(t, showAssignee); }).join('');
+  });
+  html += '</div>';
+  $('#main').innerHTML = html;
   wireRowEvents();
 }
 
@@ -536,6 +641,10 @@ function wireControls(){
   $('#fStatus').addEventListener('change', function(e){ fStatus=e.target.value; rerender(); });
   $('#fPriority').addEventListener('change', function(e){ fPriority=e.target.value; rerender(); });
   $('#sortBy').addEventListener('change', function(e){ sortBy=e.target.value; rerender(); });
+  $('#fOwner').value=fOwner;
+  $('#fOwner').addEventListener('change', function(e){ fOwner=e.target.value; if(fOwner!=='all') $('#addAssignee').value=fOwner; rerender(); });
+  $('#groupBy').value=groupBy;
+  $('#groupBy').addEventListener('change', function(e){ groupBy=e.target.value; rerender(); });
   $('#viewList').addEventListener('click', function(){ setView('list'); });
   $('#viewBoard').addEventListener('click', function(){ setView('board'); });
 }
@@ -545,7 +654,10 @@ function setView(v){
   $('#viewBoard').setAttribute('aria-pressed', String(v==='board'));
   rerender();
 }
-function rerender(){ isAdmin ? renderAdmin() : renderPersonal(); }
+function rerender(){ renderPending=false; isAdmin ? renderAdmin() : renderPersonal(); }
+// Don't redraw underneath someone who is mid-edit in a title or notes box
+function isEditing(){ var a=document.activeElement; return !!(a && a.closest && a.closest('#main') && (a.tagName==='TEXTAREA' || (a.tagName==='INPUT' && a.type==='text'))); }
+document.addEventListener('focusout', function(){ setTimeout(function(){ if(renderPending && !isEditing()) rerender(); }, 0); });
 
 function wireAddForm(adminMode){
   $('#addMoreBtn').addEventListener('click', function(){
@@ -564,7 +676,14 @@ function wireAddForm(adminMode){
 }
 
 function wireRowEvents(){
-  document.querySelectorAll('.row').forEach(function(row){
+  document.querySelectorAll('.ghead').forEach(function(h){
+    h.addEventListener('click', function(){
+      var k=h.getAttribute('data-group');
+      if(collapsedGroups.has(k)) collapsedGroups.delete(k); else collapsedGroups.add(k);
+      rerender();
+    });
+  });
+  document.querySelectorAll('.task').forEach(function(row){
     var id=row.getAttribute('data-id');
     row.querySelectorAll('[data-field]').forEach(function(el){
       el.addEventListener('change', function(){
@@ -572,6 +691,20 @@ function wireRowEvents(){
         var patch={}; patch[field]=el.value;
         patchTask(id, patch);
       });
+    });
+    var chip=row.querySelector('.chip input[type=date]');
+    if(chip) chip.addEventListener('click', function(){ try{ chip.showPicker(); }catch(e){} });
+    var sc=row.querySelector('[data-act="toggle"]');
+    if(sc) sc.addEventListener('click', function(){
+      var done = row.classList.contains('done');
+      patchTask(id, {status: done ? 'Not Started' : 'Completed'});
+    });
+    var nb=row.querySelector('[data-act="notes"]');
+    if(nb) nb.addEventListener('click', function(){
+      if(openNotes.has(id)) openNotes.delete(id); else openNotes.add(id);
+      rerender();
+      var ta=document.querySelector('.task[data-id="'+(window.CSS&&CSS.escape?CSS.escape(id):id)+'"] textarea');
+      if(ta) ta.focus();
     });
     var delBtn = row.querySelector('[data-act="del"]');
     if(delBtn) delBtn.addEventListener('click', function(){ deleteTaskById(id); });
