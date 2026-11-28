@@ -538,12 +538,15 @@ function renderLogin(){
   async function verify(){
     var email = $('#loginEmail').value.trim().toLowerCase();
     var code = $('#loginCode').value.replace(/\D/g,'');
-    if(!email || code.length < 6) return;
+    if(!email || email.indexOf('@')<0){ $('#loginMsg').innerHTML = '<p class="err">Type your email in the top box too, then tap Sign in.</p>'; $('#loginEmail').focus(); return; }
+    if(code.length < 6){ $('#loginMsg').innerHTML = '<p class="err">Type the full code from the email.</p>'; $('#loginCode').focus(); return; }
+    try{ localStorage.setItem('aib-email', email); }catch(e){}
+    $('#loginMsg').innerHTML = '';
     $('#codeGo').disabled = true; $('#codeGo').textContent='Checking…';
     var res = null;
     try{ res = await sb.auth.verifyOtp({ email: email, token: code, type: 'email' }); }catch(e){ res = {error:e}; }
     if(res && res.error){
-      $('#loginMsg').innerHTML = '<p class="err">That code didn\'t work. Check it, or send a new one.</p>';
+      $('#loginMsg').innerHTML = '<p class="err">That code didn\'t work'+(res.error&&res.error.message?' ('+esc(res.error.message)+')':'')+'. It may have expired. Tap "Email me a sign-in code" for a new one.</p>';
       $('#codeGo').disabled = false; $('#codeGo').textContent='Sign in';
       return;
     }
