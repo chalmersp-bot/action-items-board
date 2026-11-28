@@ -79,7 +79,7 @@ main{padding-bottom:64px}
 .task .ttl{min-width:0;position:relative}
 .task .pop{display:none;position:absolute;left:-10px;top:calc(100% + 2px);z-index:20;width:max(100%,380px);max-width:min(560px,80vw);background:var(--surface);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 28px rgba(15,25,40,.18);padding:10px 12px;font-size:14px;font-weight:500;line-height:1.45;white-space:normal;word-break:break-word;pointer-events:none}
 .task .pop .pn2{display:block;margin-top:6px;font-size:12.5px;font-weight:400;color:var(--muted);white-space:pre-wrap}
-.task:hover .ttl.long .pop{display:block}
+.task:not(.notes-open) .ttl.long input:hover + .pop{display:block}
 .task .ttl.long:focus-within .pop,.task:focus-within .pop,.task.notes-open .pop{display:none!important}
 .task .ttl.long input{text-overflow:ellipsis}
 .task .ttl input{width:100%;border:1px solid transparent;background:none;padding:6px 6px;margin-left:-6px;font-weight:500;font-size:15px;border-radius:6px}
@@ -612,7 +612,7 @@ function rowHtml(t, showAssignee){
   return '<div class="trow task'+(t.status==='Completed'?' done':'')+(notesOpen?' notes-open':'')+'" data-id="'+esc(t.id)+'">'+
     '<div class="cell c-sc"><button class="sc '+scCls+'" data-act="toggle" aria-label="'+scLabel+'" title="'+scLabel+'">'+(t.status==='Completed'?ICON_CHECK:'')+'</button></div>'+
     '<div class="ttl"><input type="text" value="'+esc(t.title)+'" data-field="title" aria-label="Task title" title="'+esc(t.title)+'">'+
-      '<div class="pop" aria-hidden="true">'+esc(t.title)+(t.notes?'<span class="pn2">'+esc(t.notes)+'</span>':'')+'</div></div>'+
+      (notesOpen ? '' : '<div class="pop" aria-hidden="true">'+esc(t.title)+(t.notes?'<span class="pn2">'+esc(t.notes)+'</span>':'')+'</div>')+'</div>'+
     '<div class="meta-m">'+
       '<div class="cell"><button type="button" class="chip '+chipCls+'" data-act="due" data-due="'+esc(t.due||'')+'" title="'+esc(di.label)+'" aria-label="Due date: '+esc(di.label)+'"><span>'+esc(chipText)+'</span></button></div>'+
       '<div class="cell"><select class="pill '+stClass(t.status)+'" data-field="status" aria-label="Status">'+STATUS.map(function(s){return '<option'+(s===t.status?' selected':'')+'>'+s+'</option>';}).join('')+'</select></div>'+

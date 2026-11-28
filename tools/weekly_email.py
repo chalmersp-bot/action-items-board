@@ -44,9 +44,12 @@ def card(r):
     if st=='In Process' and edge=='#cfd8e0': edge='#f39c12'
     pill=f'<span style="{S["pill"]}background:{"#f39c12" if st=="In Process" else "#4aa8e8"}">{html.escape(st)}</span>'
     pri=f'<span style="{S["pri"]}{PRI[r["priority"]]}">{r["priority"]}</span>' if r['priority'] in PRI else ''
-    subh=f'<div style="{S["sb"]}">{html.escape(r["notes"])}</div>' if r['notes'] else ''
+    notes=r['notes'].strip()
+    subh=(f'<div style="margin-top:10px;padding:8px 10px;background:#f4f6f8;border-radius:8px;font-size:13px;line-height:1.45;color:#33424f">'
+          f'<div style="font-size:10px;font-weight:bold;letter-spacing:1px;text-transform:uppercase;color:#5b6b78;padding-bottom:2px">Notes</div>'
+          f'{html.escape(notes).replace(chr(10),"<br>")}</div>') if notes else ''
     return (f'<tr><td style="padding:0 0 10px 0"><table width="100%" cellpadding="0" cellspacing="0" style="{S["card"]}border-left:5px solid {edge}"><tr>'
-            f'<td valign="top" style="padding:13px 10px 11px 16px"><div style="{S["tt"]}">{html.escape(r["title"])}</div>{subh}<div style="padding-top:9px">{chip}{pill}{pri}</div></td>'
+            f'<td valign="top" style="padding:13px 10px 11px 16px"><div style="{S["tt"]}">{html.escape(r["title"])}</div><div style="padding-top:9px">{chip}{pill}{pri}</div>{subh}</td>'
             f'<td width="42" valign="top" align="right" style="padding:12px 14px 0 0"><span style="{S["av"]}background:{avc(who)}">{ini(who)}</span></td></tr></table></td></tr>')
 def section(title, subtitle, items, accent):
     o=[f'<tr><td style="padding:22px 2px 4px;font-size:18px;font-weight:bold;color:#15202b;border-bottom:2px solid {accent}">{title} <span style="font-size:13px;font-weight:normal;color:#5b6b78">&nbsp;{subtitle}</span></td></tr>']
