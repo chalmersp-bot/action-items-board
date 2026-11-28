@@ -351,7 +351,8 @@ var addMoreOpen=false;
 var groupBy='person', fOwner='all';
 var openNotes=new Set(), collapsedGroups=new Set();
 var renderPending=false;
-var rosterRows = {};   // name -> email (admin view)
+var rosterRows = {};   // name -> approved email (admin view)
+var signedInNames = {}; // name -> true once that person has signed in
 var pollTimer = null;
 
 function $(s,el){ return (el||document).querySelector(s); }
@@ -475,12 +476,14 @@ async function afterSignIn(email){
     return;
   }
   isAdmin = false;
-  var row = await safeSingle(sb.from('roster').select('name').eq('email', email));
+  // Your board name comes from Paul's list of approved emails; there's no name picker
+  var row = null;
+  try{ var r = await sb.rpc('my_board_name'); row = r && r.data ? {name:r.data} : null; }catch(e){}
   if(row && row.name){
     claimedName = row.name;
     initPersonal();
   } else {
-    renderClaimGate(false);
+    renderNotListed();
   }
 }
 
@@ -560,56 +563,16 @@ function renderLogin(){
 }
 
 /* ---------- claim gate (non-admin, first time or "not you?") ---------- */
-function renderClaimGate(isSwitch){
+function renderNotListed(){
   $('#whoami').hidden=true; $('#controls').hidden=true; $('#statline').hidden=true; $('#addbar').hidden=true;
+  var ft=document.getElementById('filtersToggle'), fab=document.getElementById('fab'); if(ft) ft.hidden=true; if(fab) fab.hidden=true;
   $('#main').innerHTML =
     '<div class="gate">'+
-      '<h2>Who are you?</h2>'+
-      '<p>Pick your name once so this board only ever shows you your own tasks.</p>'+
-      '<div id="gateMsg"></div>'+
-      '<select id="gateSelect">'+
-        '<option value="">Choose your name…</option>'+
-        ROSTER.map(function(r){return '<option value="'+esc(r.name)+'">'+esc(r.name)+'</option>';}).join('')+
-      '</select>'+
-      '<button id="gateGo">That’s me</button>'+
+      '<h2>No access yet</h2>'+
+      '<p><b>'+esc(meEmail)+'</b> isn’t on the Action Items Board list. Ask Paul to add this email, or sign out and use your work email.</p>'+
+      '<button id="nlOut">Sign out</button>'+
     '</div>';
-  $('#gateGo').addEventListener('click', async function(){
-    var name = $('#gateSelect').value;
-    if(!name) return;
-    $('#gateGo').disabled = true;
-    try{
-      if(isSwitch){
-        await sb.from('roster').update({name:name}).eq('email', meEmail);
-      } else {
-        await sb.from('roster').insert({email: meEmail, name: name});
-      }
-      if(name==='Leaders'){
-        await copyLeaderTemplates();
-      } else {
-        await sb.from('tasks').update({assignee_email: meEmail, updated_at: nowIso()})
-          .eq('assignee_name', name).eq('template', false).is('assignee_email', null);
-      }
-      claimedName = name;
-      initPersonal();
-    }catch(e){
-      $('#gateMsg').innerHTML = '<p class="err">Something went wrong claiming that name — try again.</p>';
-      $('#gateGo').disabled = false;
-    }
-  });
-}
-
-async function copyLeaderTemplates(){
-  var res = await sb.from('tasks').select('*').eq('template', true);
-  var templates = (res && res.data) || [];
-  if(!templates.length) return;
-  var rows = templates.map(function(t){
-    return {
-      id: uid(), title: t.title, due_date: t.due_date, status: t.status, priority: t.priority,
-      notes: t.notes, assignee_name: 'Leaders', assignee_email: meEmail, template: false,
-      created_at: nowIso(), updated_at: nowIso()
-    };
-  });
-  try{ await sb.from('tasks').insert(rows); }catch(e){}
+  $('#nlOut').addEventListener('click', function(){ sb.auth.signOut(); });
 }
 
 function renderUnavailable(){
@@ -621,8 +584,7 @@ var personalTasks = [];
 
 function initPersonal(){
   $('#whoami').hidden=false;
-  $('#whoami').innerHTML = '<span class="wlong">Viewing as </span><b>'+esc(claimedName)+'</b> · <button class="switchlink" id="switchBtn">Not you?</button> · <button class="switchlink" id="signoutBtn">Sign out</button>';
-  $('#switchBtn').addEventListener('click', function(){ renderClaimGate(true); });
+  $('#whoami').innerHTML = '<span class="wlong">Viewing as </span><b>'+esc(claimedName)+'</b> · <button class="switchlink" id="signoutBtn">Sign out</button>';
   $('#signoutBtn').addEventListener('click', function(){ sb.auth.signOut(); });
   $('#controls').hidden=false; $('#statline').hidden=false; $('#addbar').hidden=false;
   wireControls();
@@ -674,11 +636,11 @@ function initAdmin(){
 async function loadAdmin(){
   try{
     var tRes = await sb.from('tasks').select('*');
-    var rRes = await sb.from('roster').select('*');
+    var rRes = await sb.rpc('board_access_status');
     await loadSharedDone();
     adminTasks = ((tRes && tRes.data) || []).map(fromRow);
-    rosterRows = {};
-    ((rRes && rRes.data) || []).forEach(function(r){ rosterRows[r.name] = r.email; });
+    rosterRows = {}; signedInNames = {};
+    ((rRes && rRes.data) || []).forEach(function(r){ if(!rosterRows[r.name]) rosterRows[r.name] = r.email; if(r.signed_in) signedInNames[r.name] = true; });
     if(isEditing()) renderPending=true; else renderAdmin();
   }catch(e){}
 }
@@ -706,8 +668,8 @@ function renderAdmin(){
     var allForName = adminTasks.filter(function(t){ return onTask(t, name) && !t._template; });
     var realCount = allForName.length;
     var done = allForName.filter(function(t){return t.status==='Completed';}).length;
-    var claimed = name==='Paul' ? true : !!rosterRows[name];
-    var badge = name==='Leaders' ? '<span class="badge pending">Shared template</span>' : (claimed ? '<span class="badge claimed">Claimed</span>' : '<span class="badge pending">Not opened yet</span>');
+    var claimed = name==='Paul' ? true : !!signedInNames[name];
+    var badge = name==='Leaders' ? '<span class="badge pending">Shared template</span>' : (!rosterRows[name] && name!=='Paul' ? '<span class="badge pending">No access</span>' : (claimed ? '<span class="badge claimed">Signed in</span>' : '<span class="badge pending">Not signed in yet</span>'));
     groups.push({key:'p:'+name, label:name, badge:badge, count: name==='Leaders' ? list.length+(list.length===1?' task':' tasks') : done+' of '+realCount+' done', tasks:list});
   });
   renderTable(groups, true);
@@ -804,7 +766,7 @@ function rowHtml(t, showAssignee){
     (notesOpen ? '<div class="notesrow"><textarea data-field="notes" placeholder="'+(ro?'No notes':'Add notes…')+'" aria-label="Notes"'+(ro?' readonly':'')+'>'+esc(t.notes)+'</textarea></div>' : '')+
   '</div>';
 }
-function canDelete(t){ return isAdmin || (!t._template && t._email===meEmail); }
+function canDelete(t){ return isAdmin || (!t._template && t.assignee===claimedName); }
 function mini(n){ return '<span class="mini" style="background:'+avColor(n)+'" title="'+esc(n)+'">'+esc(initials(n))+'</span>'; }
 // The small line under a title: co-owners, or progress on a shared leader task
 function subLine(t){
@@ -977,6 +939,7 @@ async function insertTask(name, task){
   var email = null, template = false;
   if(name==='Paul'){ email = ADMIN_EMAIL; }
   else if(name==='Leaders'){ template = true; }
+  else if(!isAdmin){ email = meEmail; }
   else { email = rosterRows[name] || null; }
   var row = {
     id: uid(), title: task.title, due_date: task.due || null, status: 'Not Started',
@@ -991,7 +954,6 @@ function startLiveSync(reload){
   try{
     sb.channel('tasks-changes-'+Math.random().toString(36).slice(2))
       .on('postgres_changes', {event:'*', schema:'public', table:'tasks'}, function(){ reload(); })
-      .on('postgres_changes', {event:'*', schema:'public', table:'roster'}, function(){ reload(); })
       .on('postgres_changes', {event:'*', schema:'public', table:'shared_done'}, function(){ reload(); })
       .on('postgres_changes', {event:'*', schema:'public', table:'people'}, function(){ loadPeople().then(reload); })
       .subscribe();
