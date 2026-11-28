@@ -443,6 +443,7 @@ async function boot(){
     if(event==='SIGNED_IN' || event==='INITIAL_SESSION'){
       if(session && session.user && session.user.email){ afterSignIn(session.user.email.toLowerCase()); }
     } else if(event==='SIGNED_OUT'){
+      bootedFor = null;
       renderLogin();
     }
   });
@@ -455,7 +456,12 @@ async function boot(){
   }
 }
 
+var bootedFor = null;
 async function afterSignIn(email){
+  // Supabase reports the same session more than once on load; set the page up only once,
+  // or every button gets wired several times (one click = several saves).
+  if(bootedFor === email) return;
+  bootedFor = email;
   meEmail = email;
   await loadPeople();
   if(email===ADMIN_EMAIL){
