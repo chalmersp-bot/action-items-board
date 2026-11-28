@@ -494,6 +494,7 @@ async function safeSingle(query){
 /* ---------- login (email link or 6-digit code) ---------- */
 // A Home Screen app on iPhone keeps its own sign-in, separate from Safari. The email link
 // opens in Safari, so the Home Screen app signs in with the code from the same email instead.
+var CODE_IN_EMAIL = false;   // turn on once the Supabase sign-in email includes {{ .Token }} (needs custom SMTP)
 function isStandalone(){ return (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone===true; }
 function renderLogin(){
   $('#whoami').hidden=true; $('#controls').hidden=true; $('#statline').hidden=true; $('#addbar').hidden=true;
@@ -505,7 +506,7 @@ function renderLogin(){
       '<p>Enter your email and we\'ll send you a sign-in email. No password needed.</p>'+
       '<div id="loginMsg"></div>'+
       '<input type="email" id="loginEmail" placeholder="you@company.com" autocomplete="email" value="'+esc(saved)+'">'+
-      '<button id="loginGo">Email me a sign-in code</button>'+
+      '<button id="loginGo">'+(CODE_IN_EMAIL?'Email me a sign-in code':'Send sign-in link')+'</button>'+
       '<div id="codeStep" hidden>'+
         '<input type="text" id="loginCode" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="Code from the email" style="margin-top:14px;letter-spacing:.2em;text-align:center;font-size:18px">'+
         '<button id="codeGo">Sign in</button>'+
@@ -524,10 +525,14 @@ function renderLogin(){
     if(res && res.error){
       $('#loginMsg').innerHTML = '<p class="err">Couldn\'t send that. If you just asked for one, wait a minute and try again.</p>';
     } else {
-      $('#loginMsg').innerHTML = '<p class="msg">Sent. Check your email for the code.</p>';
-      $('#codeStep').hidden = false; $('#loginCode').focus();
+      if(CODE_IN_EMAIL){
+        $('#loginMsg').innerHTML = '<p class="msg">Sent. Check your email for the code.</p>';
+        $('#codeStep').hidden = false; $('#loginCode').focus();
+      } else {
+        $('#loginMsg').innerHTML = '<p class="msg">Check your email for a sign-in link, then come back to this tab.</p>';
+      }
     }
-    $('#loginGo').disabled = false; $('#loginGo').textContent='Send a new code';
+    $('#loginGo').disabled = false; $('#loginGo').textContent= CODE_IN_EMAIL ? 'Send a new code' : 'Send sign-in link';
   }
   async function verify(){
     var email = $('#loginEmail').value.trim().toLowerCase();
