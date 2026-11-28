@@ -124,6 +124,22 @@ main{padding-bottom:64px}
 .ms-pop input{width:16px;height:16px;accent-color:var(--accent)}
 .ms-quick{display:flex;gap:6px;border-top:1px solid var(--line);margin-top:4px;padding:6px 4px 2px}
 .ms-quick button{flex:1;font:inherit;font-size:12px;font-weight:600;padding:6px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--accent);cursor:pointer}
+/* work-week calendar */
+button.chip{font:inherit;font-size:13px}
+.addchip{height:38px;border-radius:10px}
+#wkCal{position:fixed;z-index:40;width:264px;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 32px rgba(15,25,40,.2);padding:10px}
+#wkCal[hidden]{display:none}
+.wc-head{display:flex;align-items:center;justify-content:space-between;padding:2px 2px 8px}
+.wc-head b{font-family:var(--display);font-size:15px}
+.wc-nav{background:none;border:1px solid var(--line);border-radius:8px;width:30px;height:30px;font-size:18px;line-height:1;color:var(--ink);cursor:pointer}
+.wc-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}
+.wc-grid span{font-size:11px;font-weight:600;color:var(--muted);text-align:center;padding:2px 0 4px;text-transform:uppercase;letter-spacing:.03em}
+.wc-grid .wd{height:36px;border:1px solid transparent;border-radius:8px;background:var(--bg);font:inherit;font-size:14px;color:var(--ink);cursor:pointer}
+.wc-grid .wd:hover{border-color:var(--accent)}
+.wc-grid .wd.today{border-color:var(--accent);font-weight:700}
+.wc-grid .wd.sel{background:var(--accent);color:var(--accent-ink);font-weight:700}
+.wc-foot{display:flex;gap:6px;border-top:1px solid var(--line);margin-top:8px;padding-top:8px}
+.wc-foot button{flex:1;font:inherit;font-size:12px;font-weight:600;padding:7px 4px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--accent);cursor:pointer}
 /* priority */
 .pri{appearance:none;-webkit-appearance:none;border:1px solid var(--line);border-radius:999px;height:26px;padding:0 10px;font:inherit;font-size:12px;font-weight:600;background:var(--surface);color:var(--muted);cursor:pointer;text-align:center;text-align-last:center;width:82px}
 .pri:not([class*="p-"]){border-color:transparent;background:none}
@@ -234,7 +250,7 @@ main{padding-bottom:64px}
     <button type="submit" class="go">Add</button>
   </form>
   <div class="more-row" id="addMoreRow" hidden>
-    <input type="date" id="addDue" aria-label="Due date">
+    <button type="button" class="chip addchip" id="addDueBtn" aria-label="Due date"><span>Set due date</span></button><input type="hidden" id="addDue">
     <select id="addPriority" aria-label="Priority"><option value="">No priority</option><option>High</option><option>Medium</option><option>Low</option></select>
     <input type="text" id="addNotes" placeholder="Notes" aria-label="Notes" style="flex:1;min-width:160px">
   </div>
@@ -598,7 +614,7 @@ function rowHtml(t, showAssignee){
     '<div class="ttl"><input type="text" value="'+esc(t.title)+'" data-field="title" aria-label="Task title" title="'+esc(t.title)+'">'+
       '<div class="pop" aria-hidden="true">'+esc(t.title)+(t.notes?'<span class="pn2">'+esc(t.notes)+'</span>':'')+'</div></div>'+
     '<div class="meta-m">'+
-      '<div class="cell"><label class="chip '+chipCls+'" title="'+esc(di.label)+'"><span>'+esc(chipText)+'</span><input type="date" data-field="due" value="'+esc(t.due||'')+'" aria-label="Due date"></label></div>'+
+      '<div class="cell"><button type="button" class="chip '+chipCls+'" data-act="due" data-due="'+esc(t.due||'')+'" title="'+esc(di.label)+'" aria-label="Due date: '+esc(di.label)+'"><span>'+esc(chipText)+'</span></button></div>'+
       '<div class="cell"><select class="pill '+stClass(t.status)+'" data-field="status" aria-label="Status">'+STATUS.map(function(s){return '<option'+(s===t.status?' selected':'')+'>'+s+'</option>';}).join('')+'</select></div>'+
       '<div class="cell">'+(isAdmin
         ? '<select class="own" data-act="owner" aria-label="Owner" title="Change owner" style="background:'+avColor(who)+'">'+ownerOptions(who)+(ownerNames().indexOf(who)<0?'<option selected>'+esc(who)+'</option>':'')+'</select>'
@@ -625,6 +641,56 @@ function renderTable(groups, showAssignee){
   markLongTitles();
 }
 // Flag rows whose title is cut off so hovering shows the full text
+/* ---------- work-week due-date calendar (Mon-Fri only) ---------- */
+function ymd(d){ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+function nextWorkday(d){ d=new Date(d); while(d.getDay()===0||d.getDay()===6) d.setDate(d.getDate()+1); return d; }
+function setAddDueLabel(){ var v=$('#addDue').value; $('#addDueBtn').querySelector('span').textContent = v ? 'Due '+fmtShort(v) : 'Set due date'; $('#addDueBtn').classList.toggle('empty-d', !v); }
+var calState=null;
+function openWeekCal(anchor, current, onPick){
+  var cal=document.getElementById('wkCal');
+  if(!cal){ cal=document.createElement('div'); cal.id='wkCal'; cal.setAttribute('role','dialog'); cal.setAttribute('aria-label','Pick a due date (weekdays only)'); document.body.appendChild(cal);
+    cal.addEventListener('click', function(e){ e.stopPropagation(); });
+    document.addEventListener('click', closeWeekCal);
+    document.addEventListener('keydown', function(e){ if(e.key==='Escape') closeWeekCal(); });
+    window.addEventListener('scroll', closeWeekCal, true);
+  }
+  var base = current ? new Date(current+'T00:00:00') : new Date();
+  calState={anchor:anchor, current:current||'', onPick:onPick, y:base.getFullYear(), m:base.getMonth()};
+  drawWeekCal(); cal.hidden=false; placeWeekCal();
+}
+function closeWeekCal(){ var c=document.getElementById('wkCal'); if(c) c.hidden=true; calState=null; }
+function placeWeekCal(){
+  var c=document.getElementById('wkCal'), r=calState.anchor.getBoundingClientRect();
+  var w=c.offsetWidth, h=c.offsetHeight;
+  var left=Math.min(Math.max(8, r.left + r.width/2 - w/2), window.innerWidth - w - 8);
+  var top = (r.bottom + 6 + h > window.innerHeight) ? r.top - h - 6 : r.bottom + 6;
+  c.style.left=left+'px'; c.style.top=Math.max(8,top)+'px';
+}
+function drawWeekCal(){
+  var c=document.getElementById('wkCal'), y=calState.y, m=calState.m, today=todayStr();
+  var first=new Date(y,m,1), last=new Date(y,m+1,0);
+  var title=first.toLocaleDateString(undefined,{month:'long',year:'numeric'});
+  var cells=[], lead=(first.getDay()+6)%7; // Monday = 0
+  if(lead<5){ for(var i=0;i<lead;i++) cells.push(''); }
+  for(var d=1; d<=last.getDate(); d++){
+    var dt=new Date(y,m,d), wd=dt.getDay(); if(wd===0||wd===6) continue;
+    var v=ymd(dt);
+    cells.push('<button type="button" class="wd'+(v===today?' today':'')+(v===calState.current?' sel':'')+'" data-v="'+v+'">'+d+'</button>');
+  }
+  var html='<div class="wc-head"><button type="button" class="wc-nav" data-nav="-1" aria-label="Previous month">&#8249;</button><b>'+esc(title)+'</b><button type="button" class="wc-nav" data-nav="1" aria-label="Next month">&#8250;</button></div>'+
+    '<div class="wc-grid"><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span>'+cells.map(function(x){return x||'<i></i>';}).join('')+'</div>'+
+    '<div class="wc-foot"><button type="button" data-q="today">Today</button><button type="button" data-q="nextwk">Next Mon</button><button type="button" data-q="clear">Clear</button></div>';
+  c.innerHTML=html;
+  c.querySelectorAll('[data-nav]').forEach(function(b){ b.onclick=function(){ calState.m+=+b.dataset.nav; if(calState.m<0){calState.m=11;calState.y--;} if(calState.m>11){calState.m=0;calState.y++;} drawWeekCal(); placeWeekCal(); }; });
+  c.querySelectorAll('[data-v]').forEach(function(b){ b.onclick=function(){ var f=calState.onPick; closeWeekCal(); f(b.dataset.v); }; });
+  c.querySelectorAll('[data-q]').forEach(function(b){ b.onclick=function(){
+    var f=calState.onPick, v='';
+    if(b.dataset.q==='today') v=ymd(nextWorkday(new Date()));
+    if(b.dataset.q==='nextwk'){ var n=new Date(); n.setDate(n.getDate()+((8-n.getDay())%7||7)); v=ymd(n); }
+    closeWeekCal(); f(v);
+  }; });
+}
+
 var undoTimer=null;
 function showUndo(id, prevStatus){
   var t=document.getElementById('undoToast');
@@ -791,6 +857,10 @@ function wireAddForm(adminMode){
       if(isNew) $('#newOwnerName').focus();
     });
   }
+  $('#addDueBtn').addEventListener('click', function(e){
+    e.stopPropagation();
+    openWeekCal($('#addDueBtn'), $('#addDue').value, function(v){ $('#addDue').value = v || ''; setAddDueLabel(); });
+  });
   $('#addForm').addEventListener('submit', async function(e){
     e.preventDefault();
     var title = $('#addTitle').value.trim();
@@ -806,7 +876,7 @@ function wireAddForm(adminMode){
       $('#addAssignee').value = who;
     }
     await insertTask(who, task);
-    $('#addTitle').value=''; $('#addDue').value=''; $('#addPriority').value=''; $('#addNotes').value='';
+    $('#addTitle').value=''; $('#addDue').value=''; setAddDueLabel(); $('#addPriority').value=''; $('#addNotes').value='';
     adminMode ? loadAdmin() : loadPersonal();
   });
 }
@@ -828,8 +898,11 @@ function wireRowEvents(){
         patchTask(id, patch);
       });
     });
-    var chip=row.querySelector('.chip input[type=date]');
-    if(chip) chip.addEventListener('click', function(){ try{ chip.showPicker(); }catch(e){} });
+    var chip=row.querySelector('[data-act="due"]');
+    if(chip) chip.addEventListener('click', function(e){
+      e.stopPropagation();
+      openWeekCal(chip, chip.dataset.due, function(v){ patchTask(id, {due: v}); });
+    });
     var sc=row.querySelector('[data-act="toggle"]');
     if(sc) sc.addEventListener('click', function(){
       var done = row.classList.contains('done');
