@@ -494,7 +494,7 @@ async function safeSingle(query){
 /* ---------- login (email link or 6-digit code) ---------- */
 // A Home Screen app on iPhone keeps its own sign-in, separate from Safari. The email link
 // opens in Safari, so the Home Screen app signs in with the code from the same email instead.
-var CODE_IN_EMAIL = false;   // turn on once the Supabase sign-in email includes {{ .Token }} (needs custom SMTP)
+var CODE_IN_EMAIL = true;    // the Supabase sign-in emails include {{ .Token }} (Gmail SMTP)
 function isStandalone(){ return (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone===true; }
 function renderLogin(){
   $('#whoami').hidden=true; $('#controls').hidden=true; $('#statline').hidden=true; $('#addbar').hidden=true;
