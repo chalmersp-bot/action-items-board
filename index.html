@@ -63,7 +63,7 @@ main{padding-bottom:64px}
 
 /* ---- table list view ---- */
 .table{background:var(--surface);border:1px solid var(--line);border-radius:12px;margin-top:14px;overflow:hidden}
-.trow{display:grid;grid-template-columns:32px minmax(0,1fr) 104px 128px 64px 92px 56px;align-items:center;column-gap:10px;padding:0 14px}
+.trow{display:grid;grid-template-columns:32px minmax(0,1fr) 104px 128px 118px 92px 56px;align-items:center;column-gap:10px;padding:0 14px}
 .thead{font-size:12px;color:var(--muted);font-weight:500;border-bottom:1px solid var(--line);padding-block:10px;background:var(--surface)}
 .thead > div:nth-child(n+3){text-align:center}
 .ghead{display:flex;align-items:center;gap:8px;width:100%;padding:12px 14px 8px;background:none;border:none;border-bottom:1px solid var(--line);font:inherit;color:var(--muted);cursor:pointer;text-align:left}
@@ -101,6 +101,10 @@ main{padding-bottom:64px}
 .pill option{color:var(--ink);background:var(--surface)}
 /* avatar */
 .av{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:700;color:#fff;letter-spacing:.02em;flex:none}
+/* owner (admin can reassign) */
+.own{appearance:none;-webkit-appearance:none;border:none;border-radius:999px;height:28px;width:108px;padding:0 10px;font:inherit;font-size:12px;font-weight:700;color:#fff;cursor:pointer;text-align:center;text-align-last:center}
+.own option{color:var(--ink);background:var(--surface);font-weight:500}
+#newOwnerName{min-width:150px}
 /* priority */
 .pri{appearance:none;-webkit-appearance:none;border:1px solid var(--line);border-radius:999px;height:26px;padding:0 10px;font:inherit;font-size:12px;font-weight:600;background:var(--surface);color:var(--muted);cursor:pointer;text-align:center;text-align-last:center;width:82px}
 .pri:not([class*="p-"]){border-color:transparent;background:none}
@@ -197,7 +201,8 @@ main{padding-bottom:64px}
 <div class="addbar" id="addbar" hidden>
   <form class="addform" id="addForm">
     <input type="text" id="addTitle" placeholder="Add a task… press Enter" aria-label="Task title" required>
-    <select id="addAssignee" aria-label="Assignee" hidden></select>
+    <select id="addAssignee" aria-label="Owner" hidden></select>
+    <input type="text" id="newOwnerName" placeholder="New owner name" aria-label="New owner name" hidden>
     <button type="button" class="more" id="addMoreBtn">Details</button>
     <button type="submit" class="go">Add</button>
   </form>
@@ -269,6 +274,25 @@ function fromRow(r){
 }
 
 /* ---------- boot ---------- */
+function ownerNames(){ return ['Paul'].concat(ROSTER.map(function(r){return r.name;})); }
+function ownerOptions(sel, extra){
+  return ownerNames().map(function(n){return '<option value="'+esc(n)+'"'+(n===sel?' selected':'')+'>'+esc(n)+'</option>';}).join('')+(extra||'');
+}
+async function loadPeople(){
+  try{
+    var res = await sb.from('people').select('name,sort').order('sort',{ascending:true}).order('name',{ascending:true});
+    if(res && res.data && res.data.length){ ROSTER = res.data.map(function(r){ return {name:r.name}; }); }
+  }catch(e){}
+  if(isAdmin) refreshOwnerSelects();
+}
+function refreshOwnerSelects(){
+  var keepF = $('#fOwner').value || fOwner, keepA = $('#addAssignee').value || 'Paul';
+  $('#fOwner').innerHTML = '<option value="all">All owners</option>'+ownerOptions();
+  $('#fOwner').value = ownerNames().indexOf(keepF)>=0 ? keepF : 'all';
+  $('#addAssignee').innerHTML = ownerOptions(keepA, '<option value="__new">+ New owner…</option>');
+  $('#addAssignee').value = (keepA==='__new' || ownerNames().indexOf(keepA)>=0) ? keepA : 'Paul';
+}
+
 async function boot(){
   if(!window.supabase || SUPA_URL.indexOf('__')===0){ renderUnavailable(); return; }
   sb = window.supabase.createClient(SUPA_URL, SUPA_KEY);
@@ -290,6 +314,7 @@ async function boot(){
 
 async function afterSignIn(email){
   meEmail = email;
+  await loadPeople();
   if(email===ADMIN_EMAIL){
     isAdmin = true; claimedName='Paul';
     initAdmin();
@@ -436,8 +461,7 @@ function initAdmin(){
   $('#addAssignee').hidden=false;
   $('#groupBy').hidden=false;
   $('#fOwner').hidden=false;
-  $('#fOwner').innerHTML = '<option value="all">All owners</option>'+['Paul'].concat(ROSTER.map(function(r){return r.name;})).map(function(n){return '<option value="'+esc(n)+'">'+esc(n)+'</option>';}).join('');
-  $('#addAssignee').innerHTML = '<option value="Paul">Paul</option>'+ROSTER.map(function(r){return '<option value="'+esc(r.name)+'">'+esc(r.name)+'</option>';}).join('');
+  refreshOwnerSelects();
   wireControls();
   wireAddForm(true);
   loadAdmin();
@@ -463,7 +487,8 @@ function renderAdmin(){
   if(groupBy==='due'){ renderTable(groupByDue(filtered.filter(function(t){return !t._template;})), true); return; }
   var byName={};
   filtered.forEach(function(t){ (byName[t.assignee]=byName[t.assignee]||[]).push(t); });
-  var names = ['Paul'].concat(ROSTER.map(function(r){return r.name;}));
+  var names = ownerNames();
+  Object.keys(byName).forEach(function(n){ if(names.indexOf(n)<0) names.push(n); });
   var groups = [];
   names.forEach(function(name){
     var list = byName[name];
@@ -546,7 +571,9 @@ function rowHtml(t, showAssignee){
     '<div class="meta-m">'+
       '<div class="cell"><label class="chip '+chipCls+'" title="'+esc(di.label)+'"><span>'+esc(chipText)+'</span><input type="date" data-field="due" value="'+esc(t.due||'')+'" aria-label="Due date"></label></div>'+
       '<div class="cell"><select class="pill '+stClass(t.status)+'" data-field="status" aria-label="Status">'+STATUS.map(function(s){return '<option'+(s===t.status?' selected':'')+'>'+s+'</option>';}).join('')+'</select></div>'+
-      '<div class="cell"><span class="av" style="background:'+avColor(who)+'" title="'+esc(who)+'">'+esc(initials(who))+'</span></div>'+
+      '<div class="cell">'+(isAdmin
+        ? '<select class="own" data-act="owner" aria-label="Owner" title="Change owner" style="background:'+avColor(who)+'">'+ownerOptions(who)+(ownerNames().indexOf(who)<0?'<option selected>'+esc(who)+'</option>':'')+'</select>'
+        : '<span class="av" style="background:'+avColor(who)+'" title="'+esc(who)+'">'+esc(initials(who))+'</span>')+'</div>'+
       '<div class="cell"><select class="pri '+(t.priority?'p-'+t.priority.toLowerCase():'')+'" data-field="priority" aria-label="Priority"><option value="">—</option>'+PRIORITIES.map(function(p){return '<option'+(p===t.priority?' selected':'')+'>'+p+'</option>';}).join('')+'</select></div>'+
     '</div>'+
     '<div class="acts"><button class="ib'+(t.notes?' has-notes':'')+'" data-act="notes" aria-label="Notes" aria-expanded="'+notesOpen+'" title="Notes">'+ICON_NOTE+'</button>'+
@@ -601,6 +628,24 @@ async function patchTask(id, patch){
   isAdmin ? loadAdmin() : loadPersonal();
 }
 
+async function reassignTask(id, name){
+  var patch = { assignee_name: name, updated_at: nowIso(),
+    assignee_email: name==='Paul' ? ADMIN_EMAIL : (name==='Leaders' ? null : (rosterRows[name] || null)),
+    template: name==='Leaders' };
+  try{ await sb.from('tasks').update(patch).eq('id', id); }catch(e){}
+  loadAdmin();
+}
+
+async function addOwner(name){
+  name = (name||'').trim().replace(/\s+/g,' ');
+  if(!name) return null;
+  var existing = ownerNames().filter(function(n){ return n.toLowerCase()===name.toLowerCase(); })[0];
+  if(existing) return existing;
+  try{ await sb.from('people').insert({name:name, sort:100}); }catch(e){}
+  await loadPeople();
+  return name;
+}
+
 async function deleteTaskById(id){
   try{ await sb.from('tasks').delete().eq('id', id); }catch(e){}
   isAdmin ? loadAdmin() : loadPersonal();
@@ -625,6 +670,7 @@ function startLiveSync(reload){
     sb.channel('tasks-changes-'+Math.random().toString(36).slice(2))
       .on('postgres_changes', {event:'*', schema:'public', table:'tasks'}, function(){ reload(); })
       .on('postgres_changes', {event:'*', schema:'public', table:'roster'}, function(){ reload(); })
+      .on('postgres_changes', {event:'*', schema:'public', table:'people'}, function(){ loadPeople().then(reload); })
       .subscribe();
   }catch(e){}
   if(pollTimer) clearInterval(pollTimer);
@@ -663,12 +709,27 @@ function wireAddForm(adminMode){
   $('#addMoreBtn').addEventListener('click', function(){
     addMoreOpen=!addMoreOpen; $('#addMoreRow').hidden=!addMoreOpen;
   });
+  if(adminMode){
+    $('#addAssignee').addEventListener('change', function(){
+      var isNew = $('#addAssignee').value==='__new';
+      $('#newOwnerName').hidden = !isNew;
+      if(isNew) $('#newOwnerName').focus();
+    });
+  }
   $('#addForm').addEventListener('submit', async function(e){
     e.preventDefault();
     var title = $('#addTitle').value.trim();
     if(!title) return;
     var task = {title:title, due:$('#addDue').value||'', priority:$('#addPriority').value||'', notes:$('#addNotes').value||''};
     var who = adminMode ? $('#addAssignee').value : claimedName;
+    if(adminMode && who==='__new'){
+      who = await addOwner($('#newOwnerName').value);
+      if(!who){ $('#newOwnerName').focus(); return; }
+      $('#newOwnerName').value=''; $('#newOwnerName').hidden=true;
+      refreshOwnerSelects();
+      if(ownerNames().indexOf(who)<0){ $('#addAssignee').insertAdjacentHTML('afterbegin','<option value="'+esc(who)+'">'+esc(who)+'</option>'); }
+      $('#addAssignee').value = who;
+    }
     await insertTask(who, task);
     $('#addTitle').value=''; $('#addDue').value=''; $('#addPriority').value=''; $('#addNotes').value='';
     adminMode ? loadAdmin() : loadPersonal();
@@ -708,6 +769,8 @@ function wireRowEvents(){
     });
     var delBtn = row.querySelector('[data-act="del"]');
     if(delBtn) delBtn.addEventListener('click', function(){ deleteTaskById(id); });
+    var ownSel = row.querySelector('[data-act="owner"]');
+    if(ownSel) ownSel.addEventListener('change', function(){ reassignTask(id, ownSel.value); });
   });
 }
 
