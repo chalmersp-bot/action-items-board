@@ -113,6 +113,17 @@ main{padding-bottom:64px}
 #undoToast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%) translateY(20px);opacity:0;pointer-events:none;background:#15202b;color:#fff;padding:10px 14px;border-radius:10px;font-size:14px;z-index:30;transition:opacity .2s,transform .2s;box-shadow:0 8px 24px rgba(0,0,0,.25)}
 #undoToast.show{opacity:1;transform:translateX(-50%) translateY(0);pointer-events:auto}
 #undoToast button{background:none;border:none;color:#8fb4ff;font:inherit;font-weight:700;cursor:pointer;margin-left:8px}
+/* multi-select status filter */
+.ms{position:relative;flex:none}
+.ms-btn{font:inherit;font-size:14px;padding:9px 11px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer;white-space:nowrap}
+.ms-btn .caret{color:var(--muted);font-size:11px;margin-left:4px}
+.ms-pop{position:absolute;top:calc(100% + 4px);left:0;z-index:25;min-width:200px;background:var(--surface);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 28px rgba(15,25,40,.16);padding:6px}
+.ms-pop[hidden]{display:none}
+.ms-pop label{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:8px;font-size:14px;cursor:pointer}
+.ms-pop label:hover{background:var(--bg)}
+.ms-pop input{width:16px;height:16px;accent-color:var(--accent)}
+.ms-quick{display:flex;gap:6px;border-top:1px solid var(--line);margin-top:4px;padding:6px 4px 2px}
+.ms-quick button{flex:1;font:inherit;font-size:12px;font-weight:600;padding:6px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--accent);cursor:pointer}
 /* priority */
 .pri{appearance:none;-webkit-appearance:none;border:1px solid var(--line);border-radius:999px;height:26px;padding:0 10px;font:inherit;font-size:12px;font-weight:600;background:var(--surface);color:var(--muted);cursor:pointer;text-align:center;text-align-last:center;width:82px}
 .pri:not([class*="p-"]){border-color:transparent;background:none}
@@ -186,7 +197,15 @@ main{padding-bottom:64px}
 </div>
 <div class="wrap controls" id="controls" hidden>
   <input type="search" id="search" placeholder="Search tasks" aria-label="Search tasks">
-  <select id="fStatus" aria-label="Filter by status"><option value="open">Open tasks</option><option>Not Started</option><option>In Process</option><option>Completed</option><option value="all">All, incl. completed</option></select>
+  <div class="ms" id="fStatusMs">
+    <button type="button" class="ms-btn" id="fStatusBtn" aria-haspopup="true" aria-expanded="false"><span id="fStatusLbl">Open tasks</span> <span class="caret">&#9662;</span></button>
+    <div class="ms-pop" id="fStatusPop" role="group" aria-label="Show statuses" hidden>
+      <label><input type="checkbox" value="Not Started" checked> Not Started</label>
+      <label><input type="checkbox" value="In Process" checked> In Process</label>
+      <label><input type="checkbox" value="Completed"> Completed</label>
+      <div class="ms-quick"><button type="button" data-q="open">Open only</button><button type="button" data-q="all">Select all</button></div>
+    </div>
+  </div>
   <select id="fPriority" aria-label="Filter by priority"><option value="all">All priorities</option><option>High</option><option>Medium</option><option>Low</option></select>
   <select id="sortBy" aria-label="Sort by">
     <option value="due">Sort: due date</option>
@@ -241,7 +260,7 @@ var PRIORITIES=["High","Medium","Low"];
 
 var sb = null;
 var meEmail = null, isAdmin = false, claimedName = null;
-var view='list', fStatus='open', fPriority='all', search='', sortBy='due';
+var view='list', fStatuses=new Set(['Not Started','In Process']), fPriority='all', search='', sortBy='due';
 var addMoreOpen=false;
 var groupBy='person', fOwner='all';
 var openNotes=new Set(), collapsedGroups=new Set();
@@ -506,7 +525,7 @@ function renderAdmin(){
     var done = allForName.filter(function(t){return t.status==='Completed';}).length;
     var claimed = name==='Paul' ? true : !!rosterRows[name];
     var badge = name==='Leaders' ? '<span class="badge pending">Shared template</span>' : (claimed ? '<span class="badge claimed">Claimed</span>' : '<span class="badge pending">Not opened yet</span>');
-    groups.push({key:'p:'+name, label:name, badge:badge, count: name==='Leaders' ? list.length+' tasks' : done+' of '+realCount+' done', tasks:list});
+    groups.push({key:'p:'+name, label:name, badge:badge, count: name==='Leaders' ? list.length+(list.length===1?' task':' tasks') : done+' of '+realCount+' done', tasks:list});
   });
   renderTable(groups, true);
 }
@@ -515,8 +534,7 @@ function renderAdmin(){
 function applyFilters(tasks){
   var q = search.trim().toLowerCase();
   return tasks.filter(function(t){
-    if(fStatus==='open'){ if(t.status==='Completed') return false; }
-    else if(fStatus!=='all' && t.status!==fStatus) return false;
+    if(!fStatuses.has(t.status)) return false;
     if(fPriority!=='all' && t.priority!==fPriority) return false;
     if(fOwner!=='all' && t.assignee!==fOwner) return false;
     if(q && (t.title||'').toLowerCase().indexOf(q)<0 && (t.notes||'').toLowerCase().indexOf(q)<0) return false;
@@ -709,11 +727,10 @@ function startLiveSync(reload){
 /* ---------- wiring ---------- */
 function wireControls(){
   $('#search').value=search;
-  $('#fStatus').value=fStatus;
   $('#fPriority').value=fPriority;
   $('#sortBy').value=sortBy;
   $('#search').addEventListener('input', function(e){ search=e.target.value; rerender(); });
-  $('#fStatus').addEventListener('change', function(e){ fStatus=e.target.value; rerender(); });
+  wireStatusFilter();
   $('#fPriority').addEventListener('change', function(e){ fPriority=e.target.value; rerender(); });
   $('#sortBy').addEventListener('change', function(e){ sortBy=e.target.value; rerender(); });
   $('#fOwner').value=fOwner;
@@ -722,6 +739,35 @@ function wireControls(){
   $('#groupBy').addEventListener('change', function(e){ groupBy=e.target.value; rerender(); });
   $('#viewList').addEventListener('click', function(){ setView('list'); });
   $('#viewBoard').addEventListener('click', function(){ setView('board'); });
+}
+function statusLabel(){
+  var on=STATUS.filter(function(s){ return fStatuses.has(s); });
+  if(on.length===3) return 'All statuses';
+  if(on.length===0) return 'No statuses';
+  if(on.length===2 && !fStatuses.has('Completed')) return 'Open tasks';
+  return on.join(' + ');
+}
+function syncStatusFilter(){
+  $('#fStatusPop').querySelectorAll('input').forEach(function(cb){ cb.checked=fStatuses.has(cb.value); });
+  $('#fStatusLbl').textContent=statusLabel();
+}
+function wireStatusFilter(){
+  var btn=$('#fStatusBtn'), pop=$('#fStatusPop');
+  function open(v){ pop.hidden=!v; btn.setAttribute('aria-expanded', String(v)); }
+  btn.addEventListener('click', function(e){ e.stopPropagation(); open(pop.hidden); });
+  pop.addEventListener('click', function(e){ e.stopPropagation(); });
+  document.addEventListener('click', function(){ open(false); });
+  document.addEventListener('keydown', function(e){ if(e.key==='Escape') open(false); });
+  pop.querySelectorAll('input').forEach(function(cb){
+    cb.addEventListener('change', function(){ cb.checked ? fStatuses.add(cb.value) : fStatuses.delete(cb.value); syncStatusFilter(); rerender(); });
+  });
+  pop.querySelectorAll('[data-q]').forEach(function(b){
+    b.addEventListener('click', function(){
+      fStatuses = new Set(b.dataset.q==='all' ? STATUS : ['Not Started','In Process']);
+      syncStatusFilter(); rerender();
+    });
+  });
+  syncStatusFilter();
 }
 function setView(v){
   view=v;
@@ -789,12 +835,12 @@ function wireRowEvents(){
       var done = row.classList.contains('done');
       var prev = (row.querySelector('[data-field="status"]')||{}).value || 'Not Started';
       patchTask(id, {status: done ? 'Not Started' : 'Completed'});
-      if(!done && fStatus!=='Completed' && fStatus!=='all') showUndo(id, prev);
+      if(!done && !fStatuses.has('Completed')) showUndo(id, prev);
     });
     var stSel=row.querySelector('select[data-field="status"]');
     if(stSel) stSel.addEventListener('focus', function(){ stSel.dataset.prev = stSel.value; });
     if(stSel) stSel.addEventListener('change', function(){
-      if(stSel.value==='Completed' && fStatus!=='Completed' && fStatus!=='all') showUndo(id, stSel.dataset.prev||'Not Started');
+      if(stSel.value==='Completed' && !fStatuses.has('Completed')) showUndo(id, stSel.dataset.prev||'Not Started');
     });
     var nb=row.querySelector('[data-act="notes"]');
     if(nb) nb.addEventListener('click', function(){
