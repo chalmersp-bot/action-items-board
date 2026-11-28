@@ -159,6 +159,46 @@ button.chip{font:inherit;font-size:13px}
 .notesrow{grid-column:2/-1;padding:4px 0 6px}
 .notesrow textarea{width:100%;min-height:56px;resize:vertical;font-size:13px}
 .who-line{font-size:11px;color:var(--muted);font-weight:600;margin-top:-2px}
+/* co-owners + shared progress line under the title */
+.subl{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;font-size:12px;color:var(--muted);padding:0 0 2px;line-height:1.3}
+.subl b{color:var(--ink);font-weight:600}
+.subl .mini{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;color:#fff;font-size:8.5px;font-weight:700;margin-right:-2px}
+.subl .prog{display:inline-flex;align-items:center;gap:6px}
+.subl .pbar{width:54px;height:5px;border-radius:999px;background:var(--line);overflow:hidden;display:inline-block}
+.subl .pbar i{display:block;height:100%;background:var(--ok)}
+.subl .wait{color:var(--muted)}
+.subl .wait b{color:var(--warn)}
+.colink{background:none;border:none;padding:0;font:inherit;font-size:12px;font-weight:600;color:var(--accent);cursor:pointer}
+.task .colink.add{opacity:0}
+.task:hover .colink.add,.task:focus-within .colink.add{opacity:1}
+.ro{pointer-events:none}
+.pill.static{display:inline-grid;place-items:center;cursor:default}
+#coPop{position:fixed;z-index:40;width:230px;max-height:340px;overflow:auto;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 32px rgba(15,25,40,.2);padding:6px}
+#coPop[hidden]{display:none}
+#coPop .cph{font-size:12px;font-weight:600;color:var(--muted);padding:6px 10px 4px}
+#coPop label{display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:8px;font-size:14px;cursor:pointer}
+#coPop label:hover{background:var(--bg)}
+#coPop input{width:16px;height:16px;accent-color:var(--accent)}
+/* scorecard */
+.sc-tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:14px}
+.tile{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.tile .n{font-family:var(--display);font-size:26px;font-weight:700;line-height:1.1}
+.tile .l{font-size:12px;color:var(--muted);font-weight:600}
+.tile.bad .n{color:var(--danger)} .tile.warn .n{color:var(--warn)} .tile.good .n{color:var(--ok)}
+.score{width:100%;border-collapse:separate;border-spacing:0;background:var(--surface);border:1px solid var(--line);border-radius:12px;margin-top:12px;overflow:hidden;font-size:14px}
+.score th{font-size:12px;font-weight:500;color:var(--muted);text-align:center;padding:10px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+.score th:first-child,.score td:first-child{text-align:left;padding-left:14px}
+.score td{text-align:center;padding:9px 8px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+.score tr:last-child td{border-bottom:none}
+.score .pname{background:none;border:none;font:inherit;font-weight:600;color:var(--ink);cursor:pointer;padding:0;display:inline-flex;align-items:center;gap:8px}
+.score .pname:hover{color:var(--accent)}
+.score .z{color:var(--line)}
+.score .od{color:var(--danger);font-weight:700}
+.score .st{color:var(--warn);font-weight:700}
+.score .ok{color:var(--ok);font-weight:700}
+.score input[type=checkbox]{width:16px;height:16px;accent-color:var(--accent);cursor:pointer}
+.score-note{font-size:12px;color:var(--muted);margin:8px 2px 0}
+.scorewrap{overflow-x:auto}
 
 .board{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:14px}
 .col{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:10px;min-width:0}
@@ -201,8 +241,29 @@ button.chip{font:inherit;font-size:13px}
   .task .pri{width:auto}
   .controls select{flex:1 1 40%}
   .notesrow{grid-column:2/-1}
+  .sc-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .task .colink.add{opacity:1}
 }
 @media (min-width:721px){ .task .meta-m{display:contents} }
+/* phone: filters and the add bar tuck away so the tasks get the screen */
+#filtersToggle,#fab,#addClose{display:none}
+@media (max-width:720px){
+  .topin{flex-wrap:nowrap;padding-block:10px 8px;gap:8px}
+  h1{font-size:19px;white-space:nowrap}
+  .whoami{gap:6px;font-size:12px;white-space:nowrap}
+  .whoami .wlong{display:none}
+  #filtersToggle{display:inline-flex;align-items:center;gap:6px;flex:none;font:inherit;font-size:13px;font-weight:600;padding:7px 11px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer}
+  #filtersToggle[aria-expanded="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  #filtersToggle .fc{display:inline-grid;place-items:center;min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:var(--accent);color:var(--accent-ink);font-size:11px}
+  #filtersToggle[aria-expanded="true"] .fc{background:var(--accent-ink);color:var(--accent)}
+  .controls.mhide{display:none}
+  .statline{padding-block:0 8px}
+  .addbar.mhide{display:none}
+  #fab{display:grid;place-items:center;position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:max(18px,calc(env(safe-area-inset-bottom,0px) + 10px));width:56px;height:56px;border-radius:50%;border:none;background:var(--accent);color:var(--accent-ink);font-size:30px;line-height:1;box-shadow:0 8px 22px rgba(20,40,90,.35);z-index:7;cursor:pointer}
+  #fab[hidden]{display:none}
+  #addClose{display:inline-block;background:none;border:1px solid var(--line);border-radius:10px;padding:9px 12px;font:inherit;color:var(--muted);cursor:pointer}
+  main{padding-bottom:96px}
+}
 </style>
 </head>
 <body>
@@ -210,8 +271,9 @@ button.chip{font:inherit;font-size:13px}
 <header class="top"><div class="wrap topin">
   <h1 id="pageTitle">Action Items Board</h1>
   <div class="whoami" id="whoami" hidden></div>
+  <button type="button" id="filtersToggle" aria-expanded="false" aria-controls="controls" hidden>Filters</button>
 </div>
-<div class="wrap controls" id="controls" hidden>
+<div class="wrap controls mhide" id="controls" hidden>
   <input type="search" id="search" placeholder="Search tasks" aria-label="Search tasks">
   <div class="ms" id="fStatusMs">
     <button type="button" class="ms-btn" id="fStatusBtn" aria-haspopup="true" aria-expanded="false"><span id="fStatusLbl">Open tasks</span> <span class="caret">&#9662;</span></button>
@@ -234,6 +296,7 @@ button.chip{font:inherit;font-size:13px}
   <span class="seg" role="group" aria-label="View">
     <button id="viewList" aria-pressed="true">List</button>
     <button id="viewBoard" aria-pressed="false">Board</button>
+    <button id="viewScore" aria-pressed="false" hidden>Scorecard</button>
   </span>
 </div>
 <div class="wrap statline" id="statline" hidden></div>
@@ -241,13 +304,15 @@ button.chip{font:inherit;font-size:13px}
 
 <main class="wrap" id="main"></main>
 
-<div class="addbar" id="addbar" hidden>
+<button type="button" id="fab" aria-label="Add a task" hidden>+</button>
+<div class="addbar mhide" id="addbar" hidden>
   <form class="addform" id="addForm">
     <input type="text" id="addTitle" placeholder="Add a task… press Enter" aria-label="Task title" required>
     <select id="addAssignee" aria-label="Owner" hidden></select>
     <input type="text" id="newOwnerName" placeholder="New owner name" aria-label="New owner name" hidden>
     <button type="button" class="more" id="addMoreBtn">Details</button>
     <button type="submit" class="go">Add</button>
+    <button type="button" id="addClose">Close</button>
   </form>
   <div class="more-row" id="addMoreRow" hidden>
     <button type="button" class="chip addchip" id="addDueBtn" aria-label="Due date"><span>Set due date</span></button><input type="hidden" id="addDue">
@@ -313,7 +378,39 @@ function nowIso(){ return new Date().toISOString(); }
 // map a DB row -> the flat shape the renderers use (due_date -> due)
 function fromRow(r){
   return {id:r.id, title:r.title, due:r.due_date||'', status:r.status, priority:r.priority||'',
-    notes:r.notes||'', assignee:r.assignee_name, _email:r.assignee_email, _template:r.template};
+    notes:r.notes||'', assignee:r.assignee_name, _email:r.assignee_email, _template:r.template,
+    co:(r.collaborators||[]).filter(function(n){ return n && n!==r.assignee_name; }),
+    _updated:r.updated_at||r.created_at||'', _completed:r.completed_at||'', _gstatus:r.status};
+}
+var LEADER_SET = new Set(['Paul']);   // Paul + people flagged is_leader
+var sharedDone = {};                  // task_id -> Set of names who checked it off
+function leaderList(){ return ownerNames().filter(function(n){ return LEADER_SET.has(n); }); }
+function myName(){ return isAdmin ? 'Paul' : claimedName; }
+function onTask(t, name){ return t.assignee===name || (t.co||[]).indexOf(name)>=0; }
+async function loadSharedDone(){
+  try{
+    var res = await sb.from('shared_done').select('task_id,name');
+    var m = {};
+    ((res && res.data) || []).forEach(function(r){ (m[r.task_id]=m[r.task_id]||new Set()).add(r.name); });
+    sharedDone = m;
+  }catch(e){}
+}
+function iDid(t){ return !!(sharedDone[t.id] && sharedDone[t.id].has(myName())); }
+async function toggleShared(id, done){
+  var me = myName();
+  try{
+    if(done){ await sb.from('shared_done').delete().eq('task_id', id).eq('name', me); }
+    else { await sb.from('shared_done').insert({task_id:id, name:me, email:meEmail}); }
+  }catch(e){}
+  isAdmin ? loadAdmin() : loadPersonal();
+}
+async function setCoOwners(id, list){
+  try{ await sb.from('tasks').update({collaborators:list, updated_at: nowIso()}).eq('id', id); }catch(e){}
+  loadAdmin();
+}
+async function setLeader(name, on){
+  try{ await sb.from('people').update({is_leader:on}).eq('name', name); }catch(e){}
+  await loadPeople(); rerender();
 }
 
 /* ---------- boot ---------- */
@@ -323,8 +420,11 @@ function ownerOptions(sel, extra){
 }
 async function loadPeople(){
   try{
-    var res = await sb.from('people').select('name,sort').order('sort',{ascending:true}).order('name',{ascending:true});
-    if(res && res.data && res.data.length){ ROSTER = res.data.map(function(r){ return {name:r.name}; }); }
+    var res = await sb.from('people').select('name,sort,is_leader').order('sort',{ascending:true}).order('name',{ascending:true});
+    if(res && res.data && res.data.length){
+      ROSTER = res.data.map(function(r){ return {name:r.name}; });
+      LEADER_SET = new Set(['Paul'].concat(res.data.filter(function(r){ return r.is_leader; }).map(function(r){ return r.name; })));
+    }
   }catch(e){}
   if(isAdmin) refreshOwnerSelects();
 }
@@ -467,7 +567,7 @@ var personalTasks = [];
 
 function initPersonal(){
   $('#whoami').hidden=false;
-  $('#whoami').innerHTML = 'Viewing as <b>'+esc(claimedName)+'</b> · <button class="switchlink" id="switchBtn">Not you?</button> · <button class="switchlink" id="signoutBtn">Sign out</button>';
+  $('#whoami').innerHTML = '<span class="wlong">Viewing as </span><b>'+esc(claimedName)+'</b> · <button class="switchlink" id="switchBtn">Not you?</button> · <button class="switchlink" id="signoutBtn">Sign out</button>';
   $('#switchBtn').addEventListener('click', function(){ renderClaimGate(true); });
   $('#signoutBtn').addEventListener('click', function(){ sb.auth.signOut(); });
   $('#controls').hidden=false; $('#statline').hidden=false; $('#addbar').hidden=false;
@@ -481,7 +581,12 @@ function initPersonal(){
 async function loadPersonal(){
   try{
     var res = await sb.from('tasks').select('*').order('due_date', {ascending:true, nullsFirst:false});
-    personalTasks = ((res && res.data) || []).map(fromRow);
+    await loadSharedDone();
+    // A shared leader task counts as done for you once you've checked it off yourself
+    personalTasks = ((res && res.data) || []).map(fromRow).map(function(t){
+      if(t._template && t.status!=='Completed' && iDid(t)) t.status='Completed';
+      return t;
+    });
     if(isEditing()) renderPending=true; else renderPersonal();
   }catch(e){}
 }
@@ -498,7 +603,7 @@ var adminTasks = [];
 
 function initAdmin(){
   $('#whoami').hidden=false;
-  $('#whoami').innerHTML = 'Viewing as <b>Paul</b> · admin view (everyone’s tasks) · <button class="switchlink" id="signoutBtn">Sign out</button>';
+  $('#whoami').innerHTML = '<span class="wlong">Viewing as </span><b>Paul</b><span class="wlong"> · admin view (everyone’s tasks)</span> · <button class="switchlink" id="signoutBtn">Sign out</button>';
   $('#signoutBtn').addEventListener('click', function(){ sb.auth.signOut(); });
   $('#controls').hidden=false; $('#statline').hidden=false; $('#addbar').hidden=false;
   $('#addAssignee').hidden=false;
@@ -516,6 +621,7 @@ async function loadAdmin(){
   try{
     var tRes = await sb.from('tasks').select('*');
     var rRes = await sb.from('roster').select('*');
+    await loadSharedDone();
     adminTasks = ((tRes && tRes.data) || []).map(fromRow);
     rosterRows = {};
     ((rRes && rRes.data) || []).forEach(function(r){ rosterRows[r.name] = r.email; });
@@ -524,19 +630,26 @@ async function loadAdmin(){
 }
 
 function renderAdmin(){
-  renderStatline(adminTasks.filter(function(t){ return !t._template && (fOwner==='all' || t.assignee===fOwner); }));
+  renderStatline(adminTasks.filter(function(t){ return !t._template && (fOwner==='all' || onTask(t, fOwner)); }));
+  if(view==='score'){ renderScorecard(); return; }
   var filtered = applyFilters(adminTasks);
   if(view==='board'){ renderBoard(filtered, true); return; }
   if(groupBy==='due'){ renderTable(groupByDue(filtered.filter(function(t){return !t._template;})), true); return; }
   var byName={};
-  filtered.forEach(function(t){ (byName[t.assignee]=byName[t.assignee]||[]).push(t); });
+  // A task shows under its owner and under each co-owner
+  filtered.forEach(function(t){
+    [t.assignee].concat(t.co||[]).forEach(function(n){
+      if(fOwner!=='all' && n!==fOwner) return;
+      (byName[n]=byName[n]||[]).push(t);
+    });
+  });
   var names = ownerNames();
   Object.keys(byName).forEach(function(n){ if(names.indexOf(n)<0) names.push(n); });
   var groups = [];
   names.forEach(function(name){
     var list = byName[name];
     if(!list || !list.length) return;
-    var allForName = adminTasks.filter(function(t){ return t.assignee===name && !t._template; });
+    var allForName = adminTasks.filter(function(t){ return onTask(t, name) && !t._template; });
     var realCount = allForName.length;
     var done = allForName.filter(function(t){return t.status==='Completed';}).length;
     var claimed = name==='Paul' ? true : !!rosterRows[name];
@@ -552,7 +665,7 @@ function applyFilters(tasks){
   return tasks.filter(function(t){
     if(!fStatuses.has(t.status)) return false;
     if(fPriority!=='all' && t.priority!==fPriority) return false;
-    if(fOwner!=='all' && t.assignee!==fOwner) return false;
+    if(fOwner!=='all' && !onTask(t, fOwner)) return false;
     if(q && (t.title||'').toLowerCase().indexOf(q)<0 && (t.notes||'').toLowerCase().indexOf(q)<0) return false;
     return true;
   }).sort(function(a,b){
@@ -609,22 +722,64 @@ function rowHtml(t, showAssignee){
   var chipText = t.due ? fmtShort(t.due) : 'Set date';
   var notesOpen = openNotes.has(t.id);
   var who = t.assignee || '';
-  return '<div class="trow task'+(t.status==='Completed'?' done':'')+(notesOpen?' notes-open':'')+'" data-id="'+esc(t.id)+'">'+
-    '<div class="cell c-sc"><button class="sc '+scCls+'" data-act="toggle" aria-label="'+scLabel+'" title="'+scLabel+'">'+(t.status==='Completed'?ICON_CHECK:'')+'</button></div>'+
-    '<div class="ttl"><input type="text" value="'+esc(t.title)+'" data-field="title" aria-label="Task title" title="'+esc(t.title)+'">'+
+  // Shared leader tasks: teammates check them off for themselves but can't edit the task itself
+  var ro = t._template && !isAdmin;
+  var mineDone = t._template ? iDid(t) : false;
+  if(t._template){
+    scCls = mineDone ? 's-done' : '';
+    scLabel = mineDone ? 'Mark not done (for me)' : 'Mark done (for me)';
+  }
+  var circleDone = t._template ? mineDone : t.status==='Completed';
+  return '<div class="trow task'+(t.status==='Completed'?' done':'')+(notesOpen?' notes-open':'')+'" data-id="'+esc(t.id)+'"'+(t._template?' data-shared="'+(mineDone?'1':'0')+'"':'')+'>'+
+    '<div class="cell c-sc"><button class="sc '+scCls+'" data-act="toggle" aria-label="'+scLabel+'" title="'+scLabel+'">'+(circleDone?ICON_CHECK:'')+'</button></div>'+
+    '<div class="ttl"><input type="text" value="'+esc(t.title)+'" data-field="title" aria-label="Task title" title="'+esc(t.title)+'"'+(ro?' readonly':'')+'>'+
+      subLine(t)+
       (notesOpen ? '' : '<div class="pop" aria-hidden="true">'+esc(t.title)+(t.notes?'<span class="pn2">'+esc(t.notes)+'</span>':'')+'</div>')+'</div>'+
     '<div class="meta-m">'+
-      '<div class="cell"><button type="button" class="chip '+chipCls+'" data-act="due" data-due="'+esc(t.due||'')+'" title="'+esc(di.label)+'" aria-label="Due date: '+esc(di.label)+'"><span>'+esc(chipText)+'</span></button></div>'+
-      '<div class="cell"><select class="pill '+stClass(t.status)+'" data-field="status" aria-label="Status">'+STATUS.map(function(s){return '<option'+(s===t.status?' selected':'')+'>'+s+'</option>';}).join('')+'</select></div>'+
+      '<div class="cell"><button type="button" class="chip '+chipCls+(ro?' ro':'')+'" data-act="due" data-due="'+esc(t.due||'')+'" title="'+esc(di.label)+'" aria-label="Due date: '+esc(di.label)+'"'+(ro?' tabindex="-1"':'')+'><span>'+esc(chipText)+'</span></button></div>'+
+      '<div class="cell">'+(ro
+        ? '<span class="pill static '+stClass(t.status)+'">'+(mineDone?'Done':esc(t.status))+'</span>'
+        : '<select class="pill '+stClass(t.status)+'" data-field="status" aria-label="Status">'+STATUS.map(function(s){return '<option'+(s===t.status?' selected':'')+'>'+s+'</option>';}).join('')+'</select>')+'</div>'+
       '<div class="cell">'+(isAdmin
         ? '<select class="own" data-act="owner" aria-label="Owner" title="Change owner" style="background:'+avColor(who)+'">'+ownerOptions(who)+(ownerNames().indexOf(who)<0?'<option selected>'+esc(who)+'</option>':'')+'</select>'
         : '<span class="av" style="background:'+avColor(who)+'" title="'+esc(who)+'">'+esc(initials(who))+'</span>')+'</div>'+
-      '<div class="cell"><select class="pri '+(t.priority?'p-'+t.priority.toLowerCase():'')+'" data-field="priority" aria-label="Priority"><option value="">—</option>'+PRIORITIES.map(function(p){return '<option'+(p===t.priority?' selected':'')+'>'+p+'</option>';}).join('')+'</select></div>'+
+      '<div class="cell"><select class="pri '+(t.priority?'p-'+t.priority.toLowerCase():'')+'" data-field="priority" aria-label="Priority"'+(ro?' disabled':'')+'><option value="">—</option>'+PRIORITIES.map(function(p){return '<option'+(p===t.priority?' selected':'')+'>'+p+'</option>';}).join('')+'</select></div>'+
     '</div>'+
     '<div class="acts"><button class="ib'+(t.notes?' has-notes':'')+'" data-act="notes" aria-label="Notes" aria-expanded="'+notesOpen+'" title="Notes">'+ICON_NOTE+'</button>'+
-      '<button class="ib del" data-act="del" aria-label="Delete task" title="Delete">'+ICON_DEL+'</button></div>'+
-    (notesOpen ? '<div class="notesrow"><textarea data-field="notes" placeholder="Add notes…" aria-label="Notes">'+esc(t.notes)+'</textarea></div>' : '')+
+      (canDelete(t) ? '<button class="ib del" data-act="del" aria-label="Delete task" title="Delete">'+ICON_DEL+'</button>' : '')+'</div>'+
+    (notesOpen ? '<div class="notesrow"><textarea data-field="notes" placeholder="'+(ro?'No notes':'Add notes…')+'" aria-label="Notes"'+(ro?' readonly':'')+'>'+esc(t.notes)+'</textarea></div>' : '')+
   '</div>';
+}
+function canDelete(t){ return isAdmin || (!t._template && t._email===meEmail); }
+function mini(n){ return '<span class="mini" style="background:'+avColor(n)+'" title="'+esc(n)+'">'+esc(initials(n))+'</span>'; }
+// The small line under a title: co-owners, or progress on a shared leader task
+function subLine(t){
+  var parts = [];
+  if(t._template){
+    if(isAdmin){
+      var leaders = leaderList(), doneBy = sharedDone[t.id] || new Set();
+      var done = leaders.filter(function(n){ return doneBy.has(n); });
+      var waiting = leaders.filter(function(n){ return !doneBy.has(n); });
+      var pct = leaders.length ? Math.round(done.length/leaders.length*100) : 0;
+      parts.push('<span class="prog"><span class="pbar"><i style="width:'+pct+'%"></i></span><b>'+done.length+' of '+leaders.length+'</b> leaders done</span>');
+      if(waiting.length && t.status!=='Completed') parts.push('<span class="wait">Waiting on <b>'+esc(waiting.join(', '))+'</b></span>');
+      else if(!waiting.length) parts.push('<span class="wait">Everyone is done</span>');
+    } else {
+      parts.push('<span>Shared with all leaders'+(iDid(t)?' · you checked this off':' · check it off when you’re done')+'</span>');
+    }
+    return '<div class="subl">'+parts.join('')+'</div>';
+  }
+  var me = myName();
+  var co = t.co || [];
+  if(!isAdmin && t.assignee!==me){
+    parts.push('<span>Owned by '+mini(t.assignee)+' <b>'+esc(t.assignee)+'</b></span>');
+    var others = co.filter(function(n){ return n!==me; });
+    if(others.length) parts.push('<span>also '+esc(others.join(', '))+'</span>');
+  } else if(co.length){
+    parts.push('<span>With '+co.map(mini).join('')+' <b>'+esc(co.join(', '))+'</b></span>');
+  }
+  if(isAdmin) parts.push('<button type="button" class="colink'+(co.length?'':' add')+'" data-act="co">'+(co.length?'Edit co-owners':'+ Co-owner')+'</button>');
+  return parts.length ? '<div class="subl">'+parts.join('')+'</div>' : '';
 }
 
 function renderTable(groups, showAssignee){
@@ -716,7 +871,7 @@ function renderBoard(tasks, showAssignee){
       return '<div class="card" draggable="true" data-id="'+esc(t.id)+'" data-status="'+s+'">'+
         '<div class="t">'+esc(t.title)+'</div>'+
         '<div class="meta">'+
-          (showAssignee ? '<span class="who">'+esc(t.assignee||'')+'</span>' : '')+
+          (showAssignee || (t.co&&t.co.length) || (!isAdmin && t.assignee!==claimedName && !t._template) ? '<span class="who">'+esc([t.assignee||''].concat(t.co||[]).join(', '))+'</span>' : '')+
           '<span class="badge '+di.cls+'">'+di.label+'</span>'+
           (t.priority ? '<span class="badge '+priClass(t.priority)+'">'+t.priority+'</span>' : '')+
         '</div>'+
@@ -783,6 +938,7 @@ function startLiveSync(reload){
     sb.channel('tasks-changes-'+Math.random().toString(36).slice(2))
       .on('postgres_changes', {event:'*', schema:'public', table:'tasks'}, function(){ reload(); })
       .on('postgres_changes', {event:'*', schema:'public', table:'roster'}, function(){ reload(); })
+      .on('postgres_changes', {event:'*', schema:'public', table:'shared_done'}, function(){ reload(); })
       .on('postgres_changes', {event:'*', schema:'public', table:'people'}, function(){ loadPeople().then(reload); })
       .subscribe();
   }catch(e){}
@@ -805,6 +961,8 @@ function wireControls(){
   $('#groupBy').addEventListener('change', function(e){ groupBy=e.target.value; rerender(); });
   $('#viewList').addEventListener('click', function(){ setView('list'); });
   $('#viewBoard').addEventListener('click', function(){ setView('board'); });
+  wireMobile();
+  if(isAdmin){ $('#viewScore').hidden=false; $('#viewScore').addEventListener('click', function(){ setView('score'); }); }
 }
 function statusLabel(){
   var on=STATUS.filter(function(s){ return fStatuses.has(s); });
@@ -839,9 +997,36 @@ function setView(v){
   view=v;
   $('#viewList').setAttribute('aria-pressed', String(v==='list'));
   $('#viewBoard').setAttribute('aria-pressed', String(v==='board'));
+  $('#viewScore').setAttribute('aria-pressed', String(v==='score'));
   rerender();
 }
-function rerender(){ renderPending=false; isAdmin ? renderAdmin() : renderPersonal(); }
+function rerender(){ renderPending=false; isAdmin ? renderAdmin() : renderPersonal(); updateFilterCount(); }
+/* phone: Filters button and the + button show/hide the controls and the add bar */
+function wireMobile(){
+  var ft=$('#filtersToggle'), fab=$('#fab');
+  ft.hidden=false; fab.hidden=false;
+  ft.addEventListener('click', function(){
+    var open = $('#controls').classList.toggle('mhide')===false;
+    ft.setAttribute('aria-expanded', String(open));
+  });
+  fab.addEventListener('click', function(){
+    $('#addbar').classList.remove('mhide'); fab.hidden=true;
+    setTimeout(function(){ $('#addTitle').focus(); }, 30);
+  });
+  $('#addClose').addEventListener('click', closeMobileAdd);
+  updateFilterCount();
+}
+function closeMobileAdd(){ $('#addbar').classList.add('mhide'); $('#fab').hidden=false; }
+function updateFilterCount(){
+  var ft=document.getElementById('filtersToggle'); if(!ft) return;
+  var n=0;
+  if(search.trim()) n++;
+  var openOnly = fStatuses.size===2 && fStatuses.has('Not Started') && fStatuses.has('In Process');
+  if(!openOnly) n++;
+  if(fPriority!=='all') n++;
+  if(isAdmin && fOwner!=='all') n++;
+  ft.innerHTML = 'Filters'+(n?' <span class="fc">'+n+'</span>':'');
+}
 // Don't redraw underneath someone who is mid-edit in a title or notes box
 function isEditing(){ var a=document.activeElement; return !!(a && a.closest && a.closest('#main') && (a.tagName==='TEXTAREA' || (a.tagName==='INPUT' && a.type==='text'))); }
 document.addEventListener('focusout', function(){ setTimeout(function(){ if(renderPending && !isEditing()) rerender(); }, 0); });
@@ -878,6 +1063,7 @@ function wireAddForm(adminMode){
     await insertTask(who, task);
     $('#addTitle').value=''; $('#addDue').value=''; setAddDueLabel(); $('#addPriority').value=''; $('#addNotes').value='';
     adminMode ? loadAdmin() : loadPersonal();
+    if(window.matchMedia('(max-width:720px)').matches) closeMobileAdd();
   });
 }
 
@@ -904,7 +1090,18 @@ function wireRowEvents(){
       openWeekCal(chip, chip.dataset.due, function(v){ patchTask(id, {due: v}); });
     });
     var sc=row.querySelector('[data-act="toggle"]');
-    if(sc) sc.addEventListener('click', function(){
+    if(sc && row.hasAttribute('data-shared')) sc.addEventListener('click', function(){
+      var was = row.getAttribute('data-shared')==='1';
+      toggleShared(id, was);
+      if(!was && !isAdmin && !fStatuses.has('Completed')){
+        var tt=document.getElementById('undoToast');
+        if(!tt){ tt=document.createElement('div'); tt.id='undoToast'; document.body.appendChild(tt); }
+        tt.innerHTML='Checked off and hidden. <button type="button">Undo</button>'; tt.className='show';
+        tt.querySelector('button').onclick=function(){ tt.className=''; toggleShared(id, true); };
+        clearTimeout(undoTimer); undoTimer=setTimeout(function(){ tt.className=''; }, 6000);
+      }
+    });
+    else if(sc) sc.addEventListener('click', function(){
       var done = row.classList.contains('done');
       var prev = (row.querySelector('[data-field="status"]')||{}).value || 'Not Started';
       patchTask(id, {status: done ? 'Not Started' : 'Completed'});
@@ -926,6 +1123,95 @@ function wireRowEvents(){
     if(delBtn) delBtn.addEventListener('click', function(){ deleteTaskById(id); });
     var ownSel = row.querySelector('[data-act="owner"]');
     if(ownSel) ownSel.addEventListener('change', function(){ reassignTask(id, ownSel.value); });
+    var coBtn = row.querySelector('[data-act="co"]');
+    if(coBtn) coBtn.addEventListener('click', function(e){ e.stopPropagation(); openCoPop(coBtn, id); });
+  });
+}
+
+/* ---------- co-owner picker (admin) ---------- */
+function openCoPop(anchor, id){
+  var t = adminTasks.filter(function(x){ return x.id===id; })[0]; if(!t) return;
+  var pop = document.getElementById('coPop');
+  if(!pop){
+    pop = document.createElement('div'); pop.id='coPop'; pop.hidden=true; document.body.appendChild(pop);
+    pop.addEventListener('click', function(e){ e.stopPropagation(); });
+    document.addEventListener('click', function(){ closeCoPop(); });
+    document.addEventListener('keydown', function(e){ if(e.key==='Escape') closeCoPop(); });
+    window.addEventListener('scroll', function(){ closeCoPop(); }, true);
+  }
+  var sel = new Set(t.co||[]);
+  var names = ownerNames().filter(function(n){ return n!=='Leaders' && n!==t.assignee; });
+  pop.innerHTML = '<div class="cph">Co-owners for this task</div>'+names.map(function(n){
+    return '<label><input type="checkbox" value="'+esc(n)+'"'+(sel.has(n)?' checked':'')+'> '+esc(n)+'</label>';
+  }).join('');
+  pop.dataset.id = id;
+  pop.querySelectorAll('input').forEach(function(cb){
+    cb.addEventListener('change', function(){
+      cb.checked ? sel.add(cb.value) : sel.delete(cb.value);
+      var list = names.filter(function(n){ return sel.has(n); });
+      t.co = list;
+      setCoOwners(id, list);
+    });
+  });
+  pop.hidden = false;
+  var r = anchor.getBoundingClientRect(), w = 230, h = Math.min(340, pop.scrollHeight+4);
+  var left = Math.min(Math.max(8, r.left), window.innerWidth - w - 8);
+  var top = (r.bottom + 4 + h > window.innerHeight) ? Math.max(8, r.top - 4 - h) : r.bottom + 4;
+  pop.style.left = left+'px'; pop.style.top = top+'px';
+}
+function closeCoPop(){ var p=document.getElementById('coPop'); if(p) p.hidden=true; }
+
+/* ---------- scorecard (admin) ---------- */
+function renderScorecard(){
+  var today = todayStr(), wk = addDaysStr(today, 7);
+  var weekAgo = Date.now() - 7*864e5, staleCut = Date.now() - 14*864e5;
+  var real = adminTasks.filter(function(t){ return !t._template; });
+  var openShared = adminTasks.filter(function(t){ return t._template && t.status!=='Completed'; });
+  function isOpen(t){ return t.status!=='Completed'; }
+  function stale(t){ return isOpen(t) && t._updated && new Date(t._updated).getTime() < staleCut; }
+  function doneWeek(t){ return t.status==='Completed' && t._completed && new Date(t._completed).getTime() >= weekAgo; }
+  var rows = ownerNames().filter(function(n){ return n!=='Leaders'; }).map(function(n){
+    var mine = real.filter(function(t){ return onTask(t, n); });
+    var open = mine.filter(isOpen);
+    var r = {
+      name:n, open:open.length,
+      overdue: open.filter(function(t){ return t.due && t.due<today; }).length,
+      week: open.filter(function(t){ return t.due && t.due>=today && t.due<=wk; }).length,
+      done: mine.filter(doneWeek).length,
+      stale: open.filter(stale).length,
+      leader: LEADER_SET.has(n),
+      shared: openShared.filter(function(t){ return sharedDone[t.id] && sharedDone[t.id].has(n); }).length,
+      total: mine.length
+    };
+    return r;
+  }).filter(function(r){ return r.total || r.leader; });
+  rows.sort(function(a,b){ return (b.overdue-a.overdue) || (b.stale-a.stale) || (b.open-a.open) || a.name.localeCompare(b.name); });
+  var openAll = real.filter(isOpen);
+  var tiles = [
+    {n:openAll.length, l:'Open tasks', c:''},
+    {n:openAll.filter(function(t){ return t.due && t.due<today; }).length, l:'Overdue', c:'bad'},
+    {n:openAll.filter(stale).length, l:'Stalled 14+ days', c:'warn'},
+    {n:real.filter(doneWeek).length, l:'Done last 7 days', c:'good'}
+  ];
+  function num(v, cls){ return v ? '<span class="'+(cls||'')+'">'+v+'</span>' : '<span class="z">0</span>'; }
+  var html = '<div class="sc-tiles">'+tiles.map(function(t){ return '<div class="tile '+t.c+'"><div class="n">'+t.n+'</div><div class="l">'+t.l+'</div></div>'; }).join('')+'</div>';
+  html += '<div class="scorewrap"><table class="score"><thead><tr><th>Person</th><th>Open</th><th>Overdue</th><th>Due next 7 days</th><th>Stalled 14+ days</th><th>Done last 7 days</th><th>Shared tasks done</th><th>Leader</th></tr></thead><tbody>';
+  rows.forEach(function(r){
+    html += '<tr><td><button type="button" class="pname" data-person="'+esc(r.name)+'" title="Show '+esc(r.name)+'’s tasks"><span class="av" style="background:'+avColor(r.name)+';width:26px;height:26px;font-size:10px">'+esc(initials(r.name))+'</span>'+esc(r.name)+'</button></td>'+
+      '<td>'+num(r.open)+'</td><td>'+num(r.overdue,'od')+'</td><td>'+num(r.week)+'</td><td>'+num(r.stale,'st')+'</td><td>'+num(r.done,'ok')+'</td>'+
+      '<td>'+(r.leader ? (openShared.length ? '<span class="'+(r.shared===openShared.length?'ok':'')+'">'+r.shared+' of '+openShared.length+'</span>' : '<span class="z">—</span>') : '<span class="z">—</span>')+'</td>'+
+      '<td>'+(r.name==='Paul' ? '<input type="checkbox" checked disabled title="You always get shared tasks">' : '<input type="checkbox" data-leader="'+esc(r.name)+'"'+(r.leader?' checked':'')+' aria-label="'+esc(r.name)+' is a leader">')+'</td></tr>';
+  });
+  html += '</tbody></table></div><p class="score-note">Counts include tasks a person co-owns. Stalled means open with no change in 14 days. Leaders are the people expected to complete shared tasks. Click a name to see their tasks.</p>';
+  $('#main').innerHTML = html;
+  document.querySelectorAll('.score [data-person]').forEach(function(b){
+    b.addEventListener('click', function(){
+      fOwner = b.getAttribute('data-person'); $('#fOwner').value = fOwner; groupBy='person'; $('#groupBy').value='person';
+      setView('list');
+    });
+  });
+  document.querySelectorAll('.score [data-leader]').forEach(function(cb){
+    cb.addEventListener('change', function(){ setLeader(cb.getAttribute('data-leader'), cb.checked); });
   });
 }
 
