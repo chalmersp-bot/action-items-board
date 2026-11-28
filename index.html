@@ -1,0 +1,604 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Action Items Board</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='5' fill='%232954a6'/%3E%3Cpath d='M6 12l4 4 8-8' stroke='white' stroke-width='2.4' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<meta name="theme-color" content="#2954a6">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap">
+<style>
+:root{
+  --bg:#f4f6f8; --surface:#ffffff; --ink:#15202b; --muted:#5b6b78; --line:#dde4ea;
+  --accent:#2954a6; --accent-ink:#ffffff; --accent-soft:#e4ecfb;
+  --danger:#c0372b; --danger-soft:#fbe6e3; --warn:#9a6400; --warn-soft:#fbf0d9;
+  --ok:#1f7a52; --ok-soft:#e1f3ea; --hi:#a3263f; --hi-soft:#fbe4e9;
+  --med:#9a6400; --med-soft:#fbf0d9; --low:#43586b; --low-soft:#e7edf2;
+  --display:"Space Grotesk",ui-sans-serif,system-ui,sans-serif;
+  --body:"Inter",ui-sans-serif,system-ui,-apple-system,sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#10151a; --surface:#1a2128; --ink:#e7edf2; --muted:#93a3b0; --line:#2b3440;
+  --accent:#6f9bf2; --accent-ink:#0c1420; --accent-soft:#1b2a44;
+  --danger:#f2857a; --danger-soft:#3a1f1d; --warn:#e8bd5c; --warn-soft:#3a2f16;
+  --ok:#6fcf9e; --ok-soft:#163327; --hi:#f2889a; --hi-soft:#3a1c23; --med:#e8bd5c; --med-soft:#3a2f16;
+  --low:#9db2c4; --low-soft:#202a33; color-scheme:dark}}
+*{box-sizing:border-box}
+html,body{background:var(--bg);color:var(--ink)}
+body{margin:0;font-family:var(--body);font-size:15px;line-height:1.45}
+.wrap{max-width:1180px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1,h2,h3{font-family:var(--display);font-weight:700;letter-spacing:-.01em;margin:0;text-wrap:balance}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+header.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+.topin{padding-block:14px 10px;display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}
+h1{font-size:clamp(20px,3.6vw,26px)}
+.whoami{margin-left:auto;display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted)}
+.whoami b{color:var(--ink);font-weight:600}
+.switchlink{background:none;border:none;color:var(--accent);font:inherit;font-size:12px;font-weight:600;cursor:pointer;padding:0}
+.controls{display:flex;flex-wrap:wrap;gap:8px;padding-block:0 12px;align-items:center}
+input[type=search],input[type=text],input[type=date],input[type=email],select,textarea{
+  font:inherit;font-size:14px;padding:9px 11px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);min-width:0}
+select{cursor:pointer}
+.controls input[type=search]{flex:1;min-width:140px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;flex:none}
+.seg button{font:inherit;font-size:13px;font-weight:600;padding:8px 14px;border:none;background:var(--surface);color:var(--muted);cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
+.statline{display:flex;align-items:center;gap:10px;padding-block:0 12px;color:var(--muted);font-size:13px;flex-wrap:wrap}
+.bar{height:6px;background:var(--line);border-radius:999px;flex:1;max-width:220px;overflow:hidden}
+.bar>i{display:block;height:100%;background:var(--ok);border-radius:999px}
+main{padding-bottom:64px}
+
+.badge{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:700;letter-spacing:.02em;text-transform:uppercase;padding:3px 8px;border-radius:999px;white-space:nowrap}
+.badge.overdue{background:var(--danger-soft);color:var(--danger)}
+.badge.soon{background:var(--warn-soft);color:var(--warn)}
+.badge.normal{background:var(--low-soft);color:var(--low)}
+.badge.none{background:var(--low-soft);color:var(--muted)}
+.badge.pri-high{background:var(--hi-soft);color:var(--hi)}
+.badge.pri-medium{background:var(--med-soft);color:var(--med)}
+.badge.pri-low{background:var(--low-soft);color:var(--low)}
+.badge.pending{background:var(--warn-soft);color:var(--warn)}
+.badge.claimed{background:var(--ok-soft);color:var(--ok)}
+
+.group{margin-top:18px}
+.grouphead{display:flex;align-items:center;gap:10px;padding:6px 2px;border-bottom:1px solid var(--line);margin-bottom:6px}
+.grouphead h3{font-size:15px}
+.grouphead .count{color:var(--muted);font-size:13px}
+.row{display:grid;grid-template-columns:1fr auto auto auto auto;gap:10px;align-items:start;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:6px}
+.row.done{opacity:.6}
+.row .title{min-width:0}
+.row .title input[type=text]{width:100%;border:none;background:none;padding:4px 0;font-weight:500}
+.row .title input[type=text]:focus{outline:1px solid var(--accent);border-radius:6px;padding:4px 6px}
+.row .notes{grid-column:1/-1;min-width:0}
+.row .notes textarea{width:100%;min-height:32px;resize:vertical;font-size:13px}
+.row select,.row input[type=date]{font-size:13px;padding:7px 9px}
+.row .del{background:none;border:none;color:var(--muted);cursor:pointer;font-size:16px;line-height:1;padding:6px}
+.row .del:hover{color:var(--danger)}
+.assign{font-size:12px;font-weight:600;color:var(--muted);align-self:center}
+
+.board{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:14px}
+.col{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:10px;min-width:0}
+.col h3{font-size:13px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);padding:4px 4px 10px;display:flex;justify-content:space-between}
+.col.dragover{outline:2px dashed var(--accent);outline-offset:-4px}
+.card{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;margin-bottom:8px;cursor:grab}
+.card:active{cursor:grabbing}
+.card .t{font-weight:500;margin-bottom:6px;word-break:break-word}
+.card .meta{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+.card .who{font-size:11px;color:var(--muted);font-weight:600}
+.empty{color:var(--muted);font-size:13px;padding:14px 4px;text-align:center;border:1px dashed var(--line);border-radius:10px}
+
+.addbar{position:fixed;left:0;right:0;bottom:0;background:var(--surface);border-top:1px solid var(--line);padding:10px max(16px,env(safe-area-inset-right,0px)) max(10px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));z-index:6}
+.addform{max-width:1180px;margin:0 auto;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.addform input[type=text]{flex:1;min-width:160px}
+.addform button.go{background:var(--accent);color:var(--accent-ink);border:none;border-radius:10px;padding:9px 16px;font:inherit;font-weight:700;cursor:pointer}
+.addform button.more{background:none;border:1px solid var(--line);border-radius:10px;padding:9px 12px;font:inherit;color:var(--muted);cursor:pointer}
+.more-row{max-width:1180px;margin:8px auto 0;display:flex;flex-wrap:wrap;gap:8px}
+.more-row[hidden]{display:none}
+
+.gate{max-width:420px;margin:12vh auto 0;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:28px}
+.gate h2{font-size:22px;margin-bottom:6px}
+.gate p{color:var(--muted);margin:0 0 18px;font-size:14px}
+.gate select,.gate input{width:100%;margin-bottom:12px}
+.gate button{width:100%;background:var(--accent);color:var(--accent-ink);border:none;border-radius:10px;padding:11px;font:inherit;font-weight:700;cursor:pointer}
+.gate .msg{font-size:13px;color:var(--ok);margin:0 0 12px}
+.gate .err{font-size:13px;color:var(--danger);margin:0 0 12px}
+.unavail{max-width:460px;margin:16vh auto 0;text-align:center;color:var(--muted);padding:0 16px}
+
+@media (max-width:720px){
+  .board{grid-template-columns:1fr}
+  .row{grid-template-columns:1fr}
+  .row .assign{order:-1}
+}
+</style>
+</head>
+<body>
+
+<header class="top"><div class="wrap topin">
+  <h1 id="pageTitle">Action Items Board</h1>
+  <div class="whoami" id="whoami" hidden></div>
+</div>
+<div class="wrap controls" id="controls" hidden>
+  <input type="search" id="search" placeholder="Search tasks" aria-label="Search tasks">
+  <select id="fStatus" aria-label="Filter by status"><option value="all">All statuses</option><option>Not Started</option><option>In Process</option><option>Completed</option></select>
+  <select id="fPriority" aria-label="Filter by priority"><option value="all">All priorities</option><option>High</option><option>Medium</option><option>Low</option></select>
+  <select id="sortBy" aria-label="Sort by">
+    <option value="due">Sort: due date</option>
+    <option value="priority">Sort: priority</option>
+    <option value="status">Sort: status</option>
+    <option value="az">Sort: A–Z</option>
+  </select>
+  <span class="seg" role="group" aria-label="View">
+    <button id="viewList" aria-pressed="true">List</button>
+    <button id="viewBoard" aria-pressed="false">Board</button>
+  </span>
+</div>
+<div class="wrap statline" id="statline" hidden></div>
+</header>
+
+<main class="wrap" id="main"></main>
+
+<div class="addbar" id="addbar" hidden>
+  <form class="addform" id="addForm">
+    <input type="text" id="addTitle" placeholder="Add a task… press Enter" aria-label="Task title" required>
+    <select id="addAssignee" aria-label="Assignee" hidden></select>
+    <button type="button" class="more" id="addMoreBtn">Details</button>
+    <button type="submit" class="go">Add</button>
+  </form>
+  <div class="more-row" id="addMoreRow" hidden>
+    <input type="date" id="addDue" aria-label="Due date">
+    <select id="addPriority" aria-label="Priority"><option value="">No priority</option><option>High</option><option>Medium</option><option>Low</option></select>
+    <input type="text" id="addNotes" placeholder="Notes" aria-label="Notes" style="flex:1;min-width:160px">
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.js"></script>
+<script>
+(function(){
+'use strict';
+
+// ======= Configuration =======
+var SUPA_URL = "https://lhholquyjzvikancakzq.supabase.co";
+var SUPA_KEY = "sb_publishable_qqiPPK_-pFN640Yn5ypoDA_eNPnwEiu";
+var ADMIN_EMAIL = "chalmers.p@gmail.com";
+
+var ROSTER = [
+  {name:"Abby"},{name:"Carla"},{name:"Cori"},{name:"Ashley"},{name:"Nick"},
+  {name:"Leaders"},{name:"Erica"},{name:"Stephanie"},{name:"David"},{name:"Tiffany"},
+  {name:"Josh"},{name:"Erik"},{name:"Andy"},{name:"Aggie"},{name:"Connor"},{name:"Will"}
+];
+var STATUS=["Not Started","In Process","Completed"];
+var PRIORITIES=["High","Medium","Low"];
+
+var sb = null;
+var meEmail = null, isAdmin = false, claimedName = null;
+var view='list', fStatus='all', fPriority='all', search='', sortBy='due';
+var addMoreOpen=false;
+var rosterRows = {};   // name -> email (admin view)
+var pollTimer = null;
+
+function $(s,el){ return (el||document).querySelector(s); }
+function esc(s){
+  return String(s==null?'':s).replace(/[&<>"']/g,function(c){
+    return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+  });
+}
+function todayStr(){ var d=new Date(); return d.toISOString().slice(0,10); }
+function addDaysStr(base, n){
+  var d=new Date(base+'T00:00:00Z'); d.setUTCDate(d.getUTCDate()+n); return d.toISOString().slice(0,10);
+}
+function fmtShort(due){
+  if(!due) return '';
+  var d=new Date(due+'T00:00:00Z');
+  return d.toLocaleDateString(undefined,{month:'short',day:'numeric',timeZone:'UTC'});
+}
+function dueInfo(due, status){
+  if(!due) return {label:'No due date', cls:'none'};
+  var today=todayStr();
+  if(status!=='Completed' && due<today) return {label:'Overdue · '+fmtShort(due), cls:'overdue'};
+  if(status!=='Completed' && due<=addDaysStr(today,3)) return {label:'Due soon · '+fmtShort(due), cls:'soon'};
+  return {label:fmtShort(due), cls:'normal'};
+}
+function priClass(p){ return p ? 'pri-'+p.toLowerCase() : ''; }
+function uid(){ return 't'+Date.now().toString(36)+Math.random().toString(36).slice(2,8); }
+function nowIso(){ return new Date().toISOString(); }
+
+// map a DB row -> the flat shape the renderers use (due_date -> due)
+function fromRow(r){
+  return {id:r.id, title:r.title, due:r.due_date||'', status:r.status, priority:r.priority||'',
+    notes:r.notes||'', assignee:r.assignee_name, _email:r.assignee_email, _template:r.template};
+}
+
+/* ---------- boot ---------- */
+async function boot(){
+  if(!window.supabase || SUPA_URL.indexOf('__')===0){ renderUnavailable(); return; }
+  sb = window.supabase.createClient(SUPA_URL, SUPA_KEY);
+  sb.auth.onAuthStateChange(function(event, session){
+    if(event==='SIGNED_IN' || event==='INITIAL_SESSION'){
+      if(session && session.user && session.user.email){ afterSignIn(session.user.email.toLowerCase()); }
+    } else if(event==='SIGNED_OUT'){
+      renderLogin();
+    }
+  });
+  var res = await sb.auth.getSession();
+  var session = res && res.data && res.data.session;
+  if(session && session.user && session.user.email){
+    afterSignIn(session.user.email.toLowerCase());
+  } else {
+    renderLogin();
+  }
+}
+
+async function afterSignIn(email){
+  meEmail = email;
+  if(email===ADMIN_EMAIL){
+    isAdmin = true; claimedName='Paul';
+    initAdmin();
+    return;
+  }
+  isAdmin = false;
+  var row = await safeSingle(sb.from('roster').select('name').eq('email', email));
+  if(row && row.name){
+    claimedName = row.name;
+    initPersonal();
+  } else {
+    renderClaimGate(false);
+  }
+}
+
+async function safeSingle(query){
+  try{
+    var r = await query.maybeSingle();
+    return r && r.data;
+  }catch(e){ return null; }
+}
+
+/* ---------- login (magic link) ---------- */
+function renderLogin(){
+  $('#whoami').hidden=true; $('#controls').hidden=true; $('#statline').hidden=true; $('#addbar').hidden=true;
+  $('#main').innerHTML =
+    '<div class="gate">'+
+      '<h2>Sign in</h2>'+
+      '<p>Enter your email — we\'ll send a one-click sign-in link. No password needed.</p>'+
+      '<div id="loginMsg"></div>'+
+      '<input type="email" id="loginEmail" placeholder="you@company.com" autocomplete="email">'+
+      '<button id="loginGo">Send sign-in link</button>'+
+    '</div>';
+  $('#loginGo').addEventListener('click', async function(){
+    var email = $('#loginEmail').value.trim().toLowerCase();
+    if(!email || email.indexOf('@')<0) return;
+    $('#loginGo').disabled = true; $('#loginGo').textContent='Sending…';
+    try{
+      await sb.auth.signInWithOtp({ email: email, options: { emailRedirectTo: window.location.origin + window.location.pathname } });
+      $('#loginMsg').innerHTML = '<p class="msg">Check your email for a sign-in link, then come back to this tab.</p>';
+    }catch(e){
+      $('#loginMsg').innerHTML = '<p class="err">Couldn\'t send that — check the address and try again.</p>';
+    }
+    $('#loginGo').disabled = false; $('#loginGo').textContent='Send sign-in link';
+  });
+}
+
+/* ---------- claim gate (non-admin, first time or "not you?") ---------- */
+function renderClaimGate(isSwitch){
+  $('#whoami').hidden=true; $('#controls').hidden=true; $('#statline').hidden=true; $('#addbar').hidden=true;
+  $('#main').innerHTML =
+    '<div class="gate">'+
+      '<h2>Who are you?</h2>'+
+      '<p>Pick your name once so this board only ever shows you your own tasks.</p>'+
+      '<div id="gateMsg"></div>'+
+      '<select id="gateSelect">'+
+        '<option value="">Choose your name…</option>'+
+        ROSTER.map(function(r){return '<option value="'+esc(r.name)+'">'+esc(r.name)+'</option>';}).join('')+
+      '</select>'+
+      '<button id="gateGo">That’s me</button>'+
+    '</div>';
+  $('#gateGo').addEventListener('click', async function(){
+    var name = $('#gateSelect').value;
+    if(!name) return;
+    $('#gateGo').disabled = true;
+    try{
+      if(isSwitch){
+        await sb.from('roster').update({name:name}).eq('email', meEmail);
+      } else {
+        await sb.from('roster').insert({email: meEmail, name: name});
+      }
+      if(name==='Leaders'){
+        await copyLeaderTemplates();
+      } else {
+        await sb.from('tasks').update({assignee_email: meEmail, updated_at: nowIso()})
+          .eq('assignee_name', name).eq('template', false).is('assignee_email', null);
+      }
+      claimedName = name;
+      initPersonal();
+    }catch(e){
+      $('#gateMsg').innerHTML = '<p class="err">Something went wrong claiming that name — try again.</p>';
+      $('#gateGo').disabled = false;
+    }
+  });
+}
+
+async function copyLeaderTemplates(){
+  var res = await sb.from('tasks').select('*').eq('template', true);
+  var templates = (res && res.data) || [];
+  if(!templates.length) return;
+  var rows = templates.map(function(t){
+    return {
+      id: uid(), title: t.title, due_date: t.due_date, status: t.status, priority: t.priority,
+      notes: t.notes, assignee_name: 'Leaders', assignee_email: meEmail, template: false,
+      created_at: nowIso(), updated_at: nowIso()
+    };
+  });
+  try{ await sb.from('tasks').insert(rows); }catch(e){}
+}
+
+function renderUnavailable(){
+  $('#main').innerHTML = '<div class="unavail"><h2>Can’t load the board</h2><p>Configuration is missing. Ask whoever set this up to finish the setup.</p></div>';
+}
+
+/* ---------- personal (non-admin) ---------- */
+var personalTasks = [];
+
+function initPersonal(){
+  $('#whoami').hidden=false;
+  $('#whoami').innerHTML = 'Viewing as <b>'+esc(claimedName)+'</b> · <button class="switchlink" id="switchBtn">Not you?</button> · <button class="switchlink" id="signoutBtn">Sign out</button>';
+  $('#switchBtn').addEventListener('click', function(){ renderClaimGate(true); });
+  $('#signoutBtn').addEventListener('click', function(){ sb.auth.signOut(); });
+  $('#controls').hidden=false; $('#statline').hidden=false; $('#addbar').hidden=false;
+  wireControls();
+  wireAddForm(false);
+  loadPersonal();
+  startLiveSync(loadPersonal);
+  document.addEventListener('visibilitychange', function(){ if(!document.hidden) loadPersonal(); });
+}
+
+async function loadPersonal(){
+  try{
+    var res = await sb.from('tasks').select('*').order('due_date', {ascending:true, nullsFirst:false});
+    personalTasks = ((res && res.data) || []).map(fromRow);
+    renderPersonal();
+  }catch(e){}
+}
+
+function renderPersonal(){
+  renderStatline(personalTasks);
+  var filtered = applyFilters(personalTasks);
+  if(view==='board') renderBoard(filtered, false);
+  else renderList(filtered, false);
+}
+
+/* ---------- admin ---------- */
+var adminTasks = [];
+
+function initAdmin(){
+  $('#whoami').hidden=false;
+  $('#whoami').innerHTML = 'Viewing as <b>Paul</b> · admin view (everyone’s tasks) · <button class="switchlink" id="signoutBtn">Sign out</button>';
+  $('#signoutBtn').addEventListener('click', function(){ sb.auth.signOut(); });
+  $('#controls').hidden=false; $('#statline').hidden=false; $('#addbar').hidden=false;
+  $('#addAssignee').hidden=false;
+  $('#addAssignee').innerHTML = '<option value="Paul">Paul</option>'+ROSTER.map(function(r){return '<option value="'+esc(r.name)+'">'+esc(r.name)+'</option>';}).join('');
+  wireControls();
+  wireAddForm(true);
+  loadAdmin();
+  startLiveSync(loadAdmin);
+  document.addEventListener('visibilitychange', function(){ if(!document.hidden) loadAdmin(); });
+}
+
+async function loadAdmin(){
+  try{
+    var tRes = await sb.from('tasks').select('*');
+    var rRes = await sb.from('roster').select('*');
+    adminTasks = ((tRes && tRes.data) || []).map(fromRow);
+    rosterRows = {};
+    ((rRes && rRes.data) || []).forEach(function(r){ rosterRows[r.name] = r.email; });
+    renderAdmin();
+  }catch(e){}
+}
+
+function renderAdmin(){
+  renderStatline(adminTasks.filter(function(t){ return !t._template; }));
+  var filtered = applyFilters(adminTasks);
+  if(view==='board'){ renderBoard(filtered, true); return; }
+  var byName={};
+  filtered.forEach(function(t){ (byName[t.assignee]=byName[t.assignee]||[]).push(t); });
+  var names = ['Paul'].concat(ROSTER.map(function(r){return r.name;}));
+  var html='';
+  names.forEach(function(name){
+    var list = byName[name];
+    if(!list || !list.length) return;
+    var realCount = list.filter(function(t){return !t._template;}).length;
+    var done = list.filter(function(t){return t.status==='Completed' && !t._template;}).length;
+    var claimed = name==='Paul' ? true : !!rosterRows[name];
+    var statusBadge = name==='Leaders' ? '' : (claimed ? '<span class="badge claimed">Claimed</span>' : '<span class="badge pending">Not opened yet</span>');
+    html += '<div class="group"><div class="grouphead"><h3>'+esc(name)+'</h3>'+statusBadge+'<span class="count">'+done+' of '+realCount+' done</span></div>';
+    html += list.map(function(t){ return rowHtml(t, true); }).join('');
+    html += '</div>';
+  });
+  if(!html) html = '<div class="empty">No tasks match. Add one below.</div>';
+  $('#main').innerHTML = html;
+  wireRowEvents();
+}
+
+/* ---------- shared rendering ---------- */
+function applyFilters(tasks){
+  var q = search.trim().toLowerCase();
+  return tasks.filter(function(t){
+    if(fStatus!=='all' && t.status!==fStatus) return false;
+    if(fPriority!=='all' && t.priority!==fPriority) return false;
+    if(q && (t.title||'').toLowerCase().indexOf(q)<0 && (t.notes||'').toLowerCase().indexOf(q)<0) return false;
+    return true;
+  }).sort(function(a,b){
+    if(sortBy==='due'){ return (a.due||'9999').localeCompare(b.due||'9999'); }
+    if(sortBy==='priority'){ var rank={High:0,Medium:1,Low:2,'':3}; return rank[a.priority]-rank[b.priority]; }
+    if(sortBy==='status'){ return STATUS_RANK(a.status)-STATUS_RANK(b.status); }
+    return (a.title||'').localeCompare(b.title||'');
+  });
+}
+function STATUS_RANK(s){ return {'Not Started':0,'In Process':1,'Completed':2}[s] || 0; }
+
+function renderStatline(tasks){
+  var real = tasks.filter(function(t){ return !t._template; });
+  var done = real.filter(function(t){return t.status==='Completed';}).length;
+  var total = real.length;
+  var pct = total ? Math.round(done/total*100) : 0;
+  $('#statline').innerHTML = '<span>'+done+' of '+total+' completed</span><div class="bar"><i style="width:'+pct+'%"></i></div>';
+}
+
+function rowHtml(t, showAssignee){
+  var di = dueInfo(t.due, t.status);
+  var templateNote = t._template ? ' <span class="badge pending">Shared template</span>' : '';
+  return '<div class="row'+(t.status==='Completed'?' done':'')+'" data-id="'+esc(t.id)+'">'+
+    (showAssignee ? '<div class="assign">'+esc(t.assignee||'')+templateNote+'</div>' : '')+
+    '<div class="title"><input type="text" value="'+esc(t.title)+'" data-field="title" aria-label="Task title"></div>'+
+    '<select data-field="status" aria-label="Status">'+STATUS.map(function(s){return '<option'+(s===t.status?' selected':'')+'>'+s+'</option>';}).join('')+'</select>'+
+    '<select data-field="priority" aria-label="Priority"><option value="">No priority</option>'+PRIORITIES.map(function(p){return '<option'+(p===t.priority?' selected':'')+'>'+p+'</option>';}).join('')+'</select>'+
+    '<input type="date" data-field="due" value="'+esc(t.due||'')+'" aria-label="Due date">'+
+    '<button class="del" data-act="del" aria-label="Delete task" title="Delete">×</button>'+
+    '<div class="notes"><textarea data-field="notes" placeholder="Notes…" aria-label="Notes">'+esc(t.notes)+'</textarea></div>'+
+  '</div>';
+}
+
+function renderList(tasks, showAssignee){
+  if(!tasks.length){ $('#main').innerHTML='<div class="empty">No tasks match. Add one below.</div>'; return; }
+  $('#main').innerHTML = tasks.map(function(t){ return rowHtml(t, showAssignee); }).join('');
+  wireRowEvents();
+}
+
+function renderBoard(tasks, showAssignee){
+  var cols = STATUS.map(function(s){
+    var list = tasks.filter(function(t){return t.status===s;});
+    var cards = list.map(function(t){
+      var di=dueInfo(t.due,t.status);
+      return '<div class="card" draggable="true" data-id="'+esc(t.id)+'" data-status="'+s+'">'+
+        '<div class="t">'+esc(t.title)+'</div>'+
+        '<div class="meta">'+
+          (showAssignee ? '<span class="who">'+esc(t.assignee||'')+'</span>' : '')+
+          '<span class="badge '+di.cls+'">'+di.label+'</span>'+
+          (t.priority ? '<span class="badge '+priClass(t.priority)+'">'+t.priority+'</span>' : '')+
+        '</div>'+
+      '</div>';
+    }).join('') || '<div class="empty">Nothing here</div>';
+    return '<div class="col" data-status="'+s+'"><h3>'+s+' <span>'+list.length+'</span></h3>'+cards+'</div>';
+  }).join('');
+  $('#main').innerHTML = '<div class="board">'+cols+'</div>';
+  wireBoardEvents();
+}
+
+/* ---------- mutation ---------- */
+async function patchTask(id, patch){
+  var dbPatch = {};
+  if('title' in patch) dbPatch.title = patch.title;
+  if('status' in patch) dbPatch.status = patch.status;
+  if('priority' in patch) dbPatch.priority = patch.priority;
+  if('due' in patch) dbPatch.due_date = patch.due || null;
+  if('notes' in patch) dbPatch.notes = patch.notes;
+  dbPatch.updated_at = nowIso();
+  try{ await sb.from('tasks').update(dbPatch).eq('id', id); }catch(e){}
+  isAdmin ? loadAdmin() : loadPersonal();
+}
+
+async function deleteTaskById(id){
+  try{ await sb.from('tasks').delete().eq('id', id); }catch(e){}
+  isAdmin ? loadAdmin() : loadPersonal();
+}
+
+async function insertTask(name, task){
+  var email = null, template = false;
+  if(name==='Paul'){ email = ADMIN_EMAIL; }
+  else if(name==='Leaders'){ template = true; }
+  else { email = rosterRows[name] || null; }
+  var row = {
+    id: uid(), title: task.title, due_date: task.due || null, status: 'Not Started',
+    priority: task.priority || '', notes: task.notes || '', assignee_name: name,
+    assignee_email: email, template: template, created_at: nowIso(), updated_at: nowIso()
+  };
+  try{ await sb.from('tasks').insert(row); }catch(e){}
+}
+
+/* ---------- live sync ---------- */
+function startLiveSync(reload){
+  try{
+    sb.channel('tasks-changes-'+Math.random().toString(36).slice(2))
+      .on('postgres_changes', {event:'*', schema:'public', table:'tasks'}, function(){ reload(); })
+      .on('postgres_changes', {event:'*', schema:'public', table:'roster'}, function(){ reload(); })
+      .subscribe();
+  }catch(e){}
+  if(pollTimer) clearInterval(pollTimer);
+  pollTimer = setInterval(reload, 20000);
+}
+
+/* ---------- wiring ---------- */
+function wireControls(){
+  $('#search').value=search;
+  $('#fStatus').value=fStatus;
+  $('#fPriority').value=fPriority;
+  $('#sortBy').value=sortBy;
+  $('#search').addEventListener('input', function(e){ search=e.target.value; rerender(); });
+  $('#fStatus').addEventListener('change', function(e){ fStatus=e.target.value; rerender(); });
+  $('#fPriority').addEventListener('change', function(e){ fPriority=e.target.value; rerender(); });
+  $('#sortBy').addEventListener('change', function(e){ sortBy=e.target.value; rerender(); });
+  $('#viewList').addEventListener('click', function(){ setView('list'); });
+  $('#viewBoard').addEventListener('click', function(){ setView('board'); });
+}
+function setView(v){
+  view=v;
+  $('#viewList').setAttribute('aria-pressed', String(v==='list'));
+  $('#viewBoard').setAttribute('aria-pressed', String(v==='board'));
+  rerender();
+}
+function rerender(){ isAdmin ? renderAdmin() : renderPersonal(); }
+
+function wireAddForm(adminMode){
+  $('#addMoreBtn').addEventListener('click', function(){
+    addMoreOpen=!addMoreOpen; $('#addMoreRow').hidden=!addMoreOpen;
+  });
+  $('#addForm').addEventListener('submit', async function(e){
+    e.preventDefault();
+    var title = $('#addTitle').value.trim();
+    if(!title) return;
+    var task = {title:title, due:$('#addDue').value||'', priority:$('#addPriority').value||'', notes:$('#addNotes').value||''};
+    var who = adminMode ? $('#addAssignee').value : claimedName;
+    await insertTask(who, task);
+    $('#addTitle').value=''; $('#addDue').value=''; $('#addPriority').value=''; $('#addNotes').value='';
+    adminMode ? loadAdmin() : loadPersonal();
+  });
+}
+
+function wireRowEvents(){
+  document.querySelectorAll('.row').forEach(function(row){
+    var id=row.getAttribute('data-id');
+    row.querySelectorAll('[data-field]').forEach(function(el){
+      el.addEventListener('change', function(){
+        var field=el.getAttribute('data-field');
+        var patch={}; patch[field]=el.value;
+        patchTask(id, patch);
+      });
+    });
+    var delBtn = row.querySelector('[data-act="del"]');
+    if(delBtn) delBtn.addEventListener('click', function(){ deleteTaskById(id); });
+  });
+}
+
+function wireBoardEvents(){
+  document.querySelectorAll('.card').forEach(function(card){
+    card.addEventListener('dragstart', function(e){
+      e.dataTransfer.setData('text/plain', card.getAttribute('data-id'));
+    });
+  });
+  document.querySelectorAll('.col').forEach(function(col){
+    col.addEventListener('dragover', function(e){ e.preventDefault(); col.classList.add('dragover'); });
+    col.addEventListener('dragleave', function(){ col.classList.remove('dragover'); });
+    col.addEventListener('drop', function(e){
+      e.preventDefault(); col.classList.remove('dragover');
+      var id = e.dataTransfer.getData('text/plain');
+      var newStatus = col.getAttribute('data-status');
+      patchTask(id, {status:newStatus});
+    });
+  });
+}
+
+boot();
+})();
+</script>
+</body>
+</html>
+
