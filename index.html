@@ -76,7 +76,12 @@ main{padding-bottom:64px}
 .task:last-child{border-bottom:none}
 .task:hover{background:color-mix(in srgb,var(--accent-soft) 35%,transparent)}
 .task .cell{display:flex;justify-content:center;align-items:center;min-width:0}
-.task .ttl{min-width:0}
+.task .ttl{min-width:0;position:relative}
+.task .pop{display:none;position:absolute;left:-10px;top:calc(100% + 2px);z-index:20;width:max(100%,380px);max-width:min(560px,80vw);background:var(--surface);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 28px rgba(15,25,40,.18);padding:10px 12px;font-size:14px;font-weight:500;line-height:1.45;white-space:normal;word-break:break-word;pointer-events:none}
+.task .pop .pn2{display:block;margin-top:6px;font-size:12.5px;font-weight:400;color:var(--muted);white-space:pre-wrap}
+.task:hover .ttl.long .pop{display:block}
+.task .ttl.long:focus-within .pop{display:none}
+.task .ttl.long input{text-overflow:ellipsis}
 .task .ttl input{width:100%;border:1px solid transparent;background:none;padding:6px 6px;margin-left:-6px;font-weight:500;font-size:15px;border-radius:6px}
 .task .ttl input:hover{border-color:var(--line)}
 .task .ttl input:focus{outline:none;border-color:var(--accent);background:var(--surface)}
@@ -567,7 +572,8 @@ function rowHtml(t, showAssignee){
   var who = t.assignee || '';
   return '<div class="trow task'+(t.status==='Completed'?' done':'')+'" data-id="'+esc(t.id)+'">'+
     '<div class="cell c-sc"><button class="sc '+scCls+'" data-act="toggle" aria-label="'+scLabel+'" title="'+scLabel+'">'+(t.status==='Completed'?ICON_CHECK:'')+'</button></div>'+
-    '<div class="ttl"><input type="text" value="'+esc(t.title)+'" data-field="title" aria-label="Task title"></div>'+
+    '<div class="ttl"><input type="text" value="'+esc(t.title)+'" data-field="title" aria-label="Task title" title="'+esc(t.title)+'">'+
+      '<div class="pop" aria-hidden="true">'+esc(t.title)+(t.notes?'<span class="pn2">'+esc(t.notes)+'</span>':'')+'</div></div>'+
     '<div class="meta-m">'+
       '<div class="cell"><label class="chip '+chipCls+'" title="'+esc(di.label)+'"><span>'+esc(chipText)+'</span><input type="date" data-field="due" value="'+esc(t.due||'')+'" aria-label="Due date"></label></div>'+
       '<div class="cell"><select class="pill '+stClass(t.status)+'" data-field="status" aria-label="Status">'+STATUS.map(function(s){return '<option'+(s===t.status?' selected':'')+'>'+s+'</option>';}).join('')+'</select></div>'+
@@ -593,7 +599,16 @@ function renderTable(groups, showAssignee){
   html += '</div>';
   $('#main').innerHTML = html;
   wireRowEvents();
+  markLongTitles();
 }
+// Flag rows whose title is cut off so hovering shows the full text
+function markLongTitles(){
+  document.querySelectorAll('.task .ttl').forEach(function(box){
+    var inp = box.querySelector('input');
+    box.classList.toggle('long', !!inp && inp.scrollWidth > inp.clientWidth + 1);
+  });
+}
+window.addEventListener('resize', function(){ clearTimeout(window.__lt); window.__lt=setTimeout(markLongTitles,150); });
 
 function renderBoard(tasks, showAssignee){
   var cols = STATUS.map(function(s){
