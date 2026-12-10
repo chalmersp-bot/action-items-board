@@ -161,6 +161,13 @@ button.chip{font:inherit;font-size:13px}
 .subl .rpt svg{width:12px;height:12px}
 .ib svg{width:15px;height:15px}
 .ib.has-notes::after{content:"";position:absolute;top:4px;right:4px;width:6px;height:6px;border-radius:50%;background:var(--accent)}
+/* star in front of the title: this task has notes */
+.task .ttl.starred{padding-left:26px}
+.nstar{position:absolute;left:-6px;top:3px;width:28px;height:28px;display:grid;place-items:center;padding:0;border:none;background:none;border-radius:6px;color:#e8a400;cursor:pointer}
+.nstar:hover{background:var(--bg)}
+.nstar svg{width:17px;height:17px}
+.cstar{color:#e8a400;margin-right:5px}
+.cstar svg{width:15px;height:15px;vertical-align:-2px}
 .task .del{opacity:0}
 .task:hover .del,.task:focus-within .del{opacity:1}
 .notesrow{grid-column:2/-1;padding:4px 0 6px}
@@ -803,6 +810,7 @@ function initials(name){ name=(name||'?').trim(); if(name==='Leaders') return 'L
 function stClass(s){ return s==='Completed'?'st-done':(s==='In Process'?'st-ip':'st-ns'); }
 var ICON_CHECK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 var ICON_NOTE='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg>';
+var ICON_STAR='<svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.7 5.8 6.3.8-4.6 4.4 1.2 6.3L12 17.2l-5.6 3.1 1.2-6.3L3 9.6l6.3-.8z"/></svg>';
 var ICON_REPEAT='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 2l3 3-3 3"/><path d="M4 11V9a4 4 0 0 1 4-4h12"/><path d="M7 22l-3-3 3-3"/><path d="M20 13v2a4 4 0 0 1-4 4H4"/></svg>';
 var ICON_MAIL='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3.5 7l8.5 6 8.5-6"/></svg>';
 var ICON_DEL='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';
@@ -835,6 +843,7 @@ function rowHtml(t, showAssignee){
   var chipCls = !t.due ? 'empty-d' : (di.cls==='overdue' ? 'overdue' : (di.cls==='soon' ? 'soon' : ''));
   var chipText = t.due ? fmtShort(t.due) : 'Set date';
   var notesOpen = openNotes.has(t.id);
+  var hasNotes = !!(t.notes||'').trim();
   var who = t.assignee || '';
   // Shared leader tasks: teammates check them off for themselves but can't edit the task itself
   var ro = t._template && !isAdmin;
@@ -846,7 +855,8 @@ function rowHtml(t, showAssignee){
   var circleDone = t._template ? mineDone : t.status==='Completed';
   return '<div class="trow task'+(t.status==='Completed'?' done':'')+(notesOpen?' notes-open':'')+'" data-id="'+esc(t.id)+'"'+(t._template?' data-shared="'+(mineDone?'1':'0')+'"':'')+'>'+
     '<div class="cell c-sc">'+(selMode ? pickBox(t) : '<button class="sc '+scCls+'" data-act="toggle" aria-label="'+scLabel+'" title="'+scLabel+'">'+(circleDone?ICON_CHECK:'')+'</button>')+'</div>'+
-    '<div class="ttl">'+
+    '<div class="ttl'+(hasNotes?' starred':'')+'">'+
+      (hasNotes ? '<button type="button" class="nstar" data-act="star" aria-label="Has notes: show or hide them" title="Has notes">'+ICON_STAR+'</button>' : '')+
       '<div class="tfull"'+(ro?'':' data-act="edit-title" role="button" tabindex="0" aria-label="Edit title"')+'>'+esc(t.title)+'</div>'+
       (t.notes && !notesOpen ? '<div class="tnote">'+esc(t.notes)+'</div>' : '')+
       '<input type="text" value="'+esc(t.title)+'" data-field="title" aria-label="Task title" title="'+esc(t.title)+'"'+(ro?' readonly':'')+'>'+
@@ -991,7 +1001,7 @@ function renderBoard(tasks, showAssignee){
     var cards = list.map(function(t){
       var di=dueInfo(t.due,t.status);
       return '<div class="card" draggable="true" data-id="'+esc(t.id)+'" data-status="'+s+'">'+
-        '<div class="t">'+esc(t.title)+'</div>'+
+        '<div class="t">'+((t.notes||'').trim() ? '<span class="cstar" role="img" aria-label="Has notes" title="Has notes">'+ICON_STAR+'</span>' : '')+esc(t.title)+'</div>'+
         '<div class="meta">'+
           (showAssignee || (t.co&&t.co.length) || (!isAdmin && t.assignee!==claimedName && !t._template) ? '<span class="who">'+esc([t.assignee||''].concat(t.co||[]).join(', '))+'</span>' : '')+
           '<span class="badge '+di.cls+'">'+di.label+'</span>'+
@@ -1254,6 +1264,8 @@ function wireRowEvents(){
       var ta=document.querySelector('.task[data-id="'+(window.CSS&&CSS.escape?CSS.escape(id):id)+'"] textarea');
       if(ta) ta.focus();
     });
+    var star=row.querySelector('[data-act="star"]');
+    if(star && nb) star.addEventListener('click', function(){ nb.click(); });
     var repBtn = row.querySelector('[data-act="repeat"]');
     if(repBtn) repBtn.addEventListener('click', function(){
       var nx = REPEAT_NEXT[repBtn.dataset.repeat||''];
