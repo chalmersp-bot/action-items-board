@@ -280,6 +280,57 @@ button.chip{font:inherit;font-size:13px}
   .task .ttl.editing input[data-field="title"]{display:block}
   .task .ttl.editing .tfull,.task .ttl.editing .tnote{display:none}
 }
+/* ask for updates by email (admin) */
+.admin .trow{grid-template-columns:32px minmax(0,1fr) 104px 128px 118px 92px 112px}
+.ib.ask:hover{color:var(--accent)}
+.askbtn{margin-left:auto;font:inherit;font-size:13px;font-weight:600;padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--accent);cursor:pointer}
+.askbtn[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.pick{width:20px;height:20px;margin:0;accent-color:var(--accent);cursor:pointer}
+.pick:disabled{opacity:.3;cursor:default}
+.task:has(.pick:checked){background:var(--accent-soft)}
+.gwrap{display:flex;align-items:center;border-bottom:1px solid var(--line)}
+.gwrap .ghead{border-bottom:none;flex:1;min-width:0}
+.gall{font:inherit;font-size:12px;font-weight:600;background:none;border:none;color:var(--accent);cursor:pointer;padding:10px 14px;white-space:nowrap}
+#selbar{display:none}
+.selmode #selbar{display:block}
+.selmode #addbar,.selmode #fab{display:none!important}
+#selbar .addform{flex-wrap:nowrap}
+#selCount{flex:1;font-weight:600;font-size:14px}
+#selbar button:disabled,#askDlg button:disabled{opacity:.5;cursor:default}
+#askDlg{width:min(560px,calc(100vw - 24px));max-height:min(88vh,760px);max-height:min(88dvh,760px);padding:0;border:1px solid var(--line);border-radius:16px;background:var(--surface);color:var(--ink);overflow:hidden}
+#askDlg::backdrop{background:rgba(10,18,28,.5)}
+#askDlg form{display:flex;flex-direction:column;max-height:inherit}
+.ak-body{padding:18px 20px 6px;overflow:auto}
+.ak-body h2{font-size:20px;margin-bottom:12px}
+.ak-l{display:block;font-size:12px;font-weight:600;color:var(--muted);margin:14px 0 5px}
+.ak-body input[type=text],.ak-body textarea,.ak-body select{width:100%}
+.ak-body textarea{min-height:92px;resize:vertical;display:block;line-height:1.45}
+.ak-p{display:flex;align-items:center;gap:9px;padding:6px 0;font-size:14px}
+.ak-p input[type=checkbox],.ak-one input{width:17px;height:17px;flex:none;accent-color:var(--accent)}
+.ak-p b{font-weight:600}
+.ak-p label{display:flex;align-items:center;gap:9px;flex:none;cursor:pointer}
+.ak-p .em{flex:1;min-width:0;color:var(--muted);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ak-p input[type=email]{flex:1;width:auto;padding:6px 9px;font-size:13px}
+.ak-p .ct{font-size:12px;color:var(--muted);white-space:nowrap}
+.ak-one{display:flex;align-items:flex-start;gap:9px;font-size:14px;margin-top:8px;padding-top:10px;border-top:1px solid var(--line);cursor:pointer}
+.ak-one small{display:block;font-size:12px;color:var(--muted)}
+.ak-tasks{margin:0;padding:0;list-style:none;border:1px solid var(--line);border-radius:10px}
+.ak-tasks li{padding:8px 11px;border-bottom:1px solid var(--line);font-size:14px;line-height:1.35;overflow-wrap:anywhere}
+.ak-tasks li:last-child{border-bottom:none}
+.ak-tasks small{display:block;font-size:12px;color:var(--muted)}
+.ak-tasks small.late{color:var(--danger);font-weight:600}
+.ak-foot{padding:12px 20px max(14px,env(safe-area-inset-bottom,0px));border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;align-items:center}
+.ak-msg{flex:1 1 100%;font-size:13px;margin:0;color:var(--muted)}
+.ak-msg.err{color:var(--danger)}
+.ak-msg:empty{display:none}
+.ak-foot .go{display:inline-block;text-decoration:none;background:var(--accent);color:var(--accent-ink);border:none;border-radius:10px;padding:9px 16px;font:inherit;font-weight:700;cursor:pointer}
+.ak-foot .more{background:none;border:1px solid var(--line);border-radius:10px;padding:9px 14px;font:inherit;color:var(--muted);cursor:pointer}
+@media (max-width:720px){
+  .admin .trow.task{grid-template-columns:28px minmax(0,1fr) auto}
+  .admin .task .acts{display:grid;grid-template-columns:30px 30px;align-content:start}
+  #askDlg input,#askDlg textarea,#askDlg select{font-size:16px}
+  .ak-body textarea{min-height:128px}
+}
 </style>
 </head>
 <body>
@@ -338,6 +389,13 @@ button.chip{font:inherit;font-size:13px}
   </div>
 </div>
 
+<div class="addbar" id="selbar"><div class="addform">
+  <span id="selCount" aria-live="polite">Pick tasks to ask about</span>
+  <button type="button" class="more" id="selCancel">Cancel</button>
+  <button type="button" class="go" id="selGo" disabled>Email</button>
+</div></div>
+<dialog id="askDlg" aria-labelledby="askTitle"></dialog>
+
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.js"></script>
 <script>
 (function(){
@@ -363,6 +421,7 @@ var addMoreOpen=false;
 var groupBy='person', fOwner='all';
 var openNotes=new Set(), collapsedGroups=new Set();
 var renderPending=false;
+var selMode=false, selIds=new Set();   // picking tasks to ask about (admin)
 var rosterRows = {};   // name -> approved email (admin view)
 var signedInNames = {}; // name -> true once that person has signed in
 var pollTimer = null;
@@ -477,7 +536,8 @@ async function boot(){
     if(event==='SIGNED_IN' || event==='INITIAL_SESSION'){
       if(session && session.user && session.user.email){ afterSignIn(session.user.email.toLowerCase()); }
     } else if(event==='SIGNED_OUT'){
-      bootedFor = null;
+      bootedFor = null; selMode=false; selIds.clear(); document.body.classList.remove('admin','selmode');
+      if($('#askDlg').open) $('#askDlg').close();
       renderLogin();
     }
   });
@@ -646,6 +706,9 @@ function renderPersonal(){
 var adminTasks = [];
 
 function initAdmin(){
+  document.body.classList.add('admin');
+  $('#selCancel').onclick=function(){ setSelMode(false); };
+  $('#selGo').onclick=function(){ openAsk(Array.from(selIds)); };
   $('#whoami').hidden=false;
   $('#whoami').innerHTML = '<span class="wlong">Viewing as </span><b>Paul</b><span class="wlong"> · admin view (everyone’s tasks)</span> · <button class="switchlink" id="signoutBtn">Sign out</button>';
   $('#signoutBtn').addEventListener('click', function(){ sb.auth.signOut(); });
@@ -667,8 +730,11 @@ async function loadAdmin(){
     var rRes = await sb.rpc('board_access_status');
     await loadSharedDone();
     adminTasks = ((tRes && tRes.data) || []).map(fromRow);
+    selIds.forEach(function(id){ if(!adminTasks.some(function(t){ return t.id===id; })) selIds.delete(id); });
     rosterRows = {}; signedInNames = {};
     ((rRes && rRes.data) || []).forEach(function(r){ if(!rosterRows[r.name]) rosterRows[r.name] = r.email; if(r.signed_in) signedInNames[r.name] = true; });
+    selIds.forEach(function(id){ if(!askNames(taskById(id)).length) selIds.delete(id); });
+    if(selMode) syncSel();
     if(isEditing()) renderPending=true; else renderAdmin();
   }catch(e){}
 }
@@ -726,7 +792,9 @@ function renderStatline(tasks){
   var done = real.filter(function(t){return t.status==='Completed';}).length;
   var total = real.length;
   var pct = total ? Math.round(done/total*100) : 0;
-  $('#statline').innerHTML = '<span>'+done+' of '+total+' completed</span><div class="bar"><i style="width:'+pct+'%"></i></div>';
+  $('#statline').innerHTML = '<span>'+done+' of '+total+' completed</span><div class="bar"><i style="width:'+pct+'%"></i></div>'+
+    (isAdmin ? '<button type="button" class="askbtn" id="askToggle" aria-pressed="'+selMode+'">Ask for updates</button>' : '');
+  if(isAdmin) $('#askToggle').addEventListener('click', function(){ setSelMode(!selMode); });
 }
 
 var AV_COLORS=['#e8743b','#2954a6','#2fbf71','#9b59b6','#e84a7a','#16a2b8','#c0872b','#6c5ce7','#d35454','#3d8b6e'];
@@ -736,6 +804,7 @@ function stClass(s){ return s==='Completed'?'st-done':(s==='In Process'?'st-ip':
 var ICON_CHECK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 var ICON_NOTE='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg>';
 var ICON_REPEAT='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 2l3 3-3 3"/><path d="M4 11V9a4 4 0 0 1 4-4h12"/><path d="M7 22l-3-3 3-3"/><path d="M20 13v2a4 4 0 0 1-4 4H4"/></svg>';
+var ICON_MAIL='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3.5 7l8.5 6 8.5-6"/></svg>';
 var ICON_DEL='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';
 
 function groupByDue(tasks){
@@ -776,7 +845,7 @@ function rowHtml(t, showAssignee){
   }
   var circleDone = t._template ? mineDone : t.status==='Completed';
   return '<div class="trow task'+(t.status==='Completed'?' done':'')+(notesOpen?' notes-open':'')+'" data-id="'+esc(t.id)+'"'+(t._template?' data-shared="'+(mineDone?'1':'0')+'"':'')+'>'+
-    '<div class="cell c-sc"><button class="sc '+scCls+'" data-act="toggle" aria-label="'+scLabel+'" title="'+scLabel+'">'+(circleDone?ICON_CHECK:'')+'</button></div>'+
+    '<div class="cell c-sc">'+(selMode ? pickBox(t) : '<button class="sc '+scCls+'" data-act="toggle" aria-label="'+scLabel+'" title="'+scLabel+'">'+(circleDone?ICON_CHECK:'')+'</button>')+'</div>'+
     '<div class="ttl">'+
       '<div class="tfull"'+(ro?'':' data-act="edit-title" role="button" tabindex="0" aria-label="Edit title"')+'>'+esc(t.title)+'</div>'+
       (t.notes && !notesOpen ? '<div class="tnote">'+esc(t.notes)+'</div>' : '')+
@@ -793,7 +862,7 @@ function rowHtml(t, showAssignee){
         : '<span class="av" style="background:'+avColor(who)+'" title="'+esc(who)+'">'+esc(initials(who))+'</span>')+'</div>'+
       '<div class="cell"><select class="pri '+(t.priority?'p-'+t.priority.toLowerCase():'')+'" data-field="priority" aria-label="Priority"'+(ro?' disabled':'')+'><option value="">—</option>'+PRIORITIES.map(function(p){return '<option'+(p===t.priority?' selected':'')+'>'+p+'</option>';}).join('')+'</select></div>'+
     '</div>'+
-    '<div class="acts"><button class="ib'+(t.notes?' has-notes':'')+'" data-act="notes" aria-label="Notes" aria-expanded="'+notesOpen+'" title="Notes">'+ICON_NOTE+'</button>'+
+    '<div class="acts">'+(isAdmin && askNames(t).length ? '<button class="ib ask" data-act="ask" aria-label="Email for an update" title="Email '+esc(askNames(t).join(', '))+' for an update">'+ICON_MAIL+'</button>' : '')+'<button class="ib'+(t.notes?' has-notes':'')+'" data-act="notes" aria-label="Notes" aria-expanded="'+notesOpen+'" title="Notes">'+ICON_NOTE+'</button>'+
       (ro ? '' : (function(){ var nx=REPEAT_NEXT[t.repeat||'']; var lab = nx ? 'Repeat: switch to '+REPEAT_LABEL[nx] : 'Stop repeating'; return '<button class="ib rep'+(t.repeat?' on':'')+'" data-act="repeat" data-repeat="'+esc(t.repeat||'')+'" aria-label="'+lab+'" title="'+(t.repeat?REPEAT_LABEL[t.repeat]+' (click: ':'Repeat (click: ')+(nx?REPEAT_LABEL[nx]:'stop repeating')+')">'+ICON_REPEAT+'</button>'; })())+
       (canDelete(t) ? '<button class="ib del" data-act="del" aria-label="Delete task" title="Delete">'+ICON_DEL+'</button>' : '')+'</div>'+
     (notesOpen ? '<div class="notesrow"><textarea data-field="notes" placeholder="'+(ro?'No notes':'Add notes…')+'" aria-label="Notes"'+(ro?' readonly':'')+'>'+esc(t.notes)+'</textarea></div>' : '')+
@@ -837,12 +906,15 @@ function renderTable(groups, showAssignee){
   var html = '<div class="table"><div class="trow thead"><div></div><div>Title</div><div>Due date</div><div>Status</div><div>Owner</div><div>Priority</div><div></div></div>';
   groups.forEach(function(g){
     var collapsed = collapsedGroups.has(g.key);
+    if(selMode) html += '<div class="gwrap">';
     html += '<button class="ghead'+(collapsed?' collapsed':'')+'" data-group="'+esc(g.key)+'" aria-expanded="'+(!collapsed)+'"><span class="chev">▼</span><span class="gname">'+esc(g.label)+'</span>'+(g.badge||'')+'<span class="count">'+esc(g.count)+'</span></button>';
+    if(selMode) html += (g.tasks.some(function(t){ return askNames(t).length; }) ? '<button type="button" class="gall" data-all="'+esc(g.tasks.filter(function(t){ return askNames(t).length; }).map(function(t){ return t.id; }).join('|'))+'">Select all</button>' : '')+'</div>';
     if(!collapsed) html += g.tasks.map(function(t){ return rowHtml(t, showAssignee); }).join('');
   });
   html += '</div>';
   $('#main').innerHTML = html;
   wireRowEvents();
+  if(selMode) wirePicks();
   markLongTitles();
 }
 // Flag rows whose title is cut off so hovering shows the full text
@@ -1047,6 +1119,7 @@ function wireStatusFilter(){
 }
 function setView(v){
   view=v;
+  if(v!=='list' && selMode){ selMode=false; selIds.clear(); document.body.classList.remove('selmode'); }
   $('#viewList').setAttribute('aria-pressed', String(v==='list'));
   $('#viewBoard').setAttribute('aria-pressed', String(v==='board'));
   $('#viewScore').setAttribute('aria-pressed', String(v==='score'));
@@ -1143,6 +1216,8 @@ function wireRowEvents(){
       openWeekCal(chip, chip.dataset.due, function(v){ patchTask(id, {due: v}); });
     });
     var sc=row.querySelector('[data-act="toggle"]');
+    var askBtn=row.querySelector('[data-act="ask"]');
+    if(askBtn) askBtn.addEventListener('click', function(){ openAsk([id]); });
     if(sc && row.hasAttribute('data-shared')) sc.addEventListener('click', function(){
       var was = row.getAttribute('data-shared')==='1';
       toggleShared(id, was);
@@ -1228,6 +1303,165 @@ function openCoPop(anchor, id){
   pop.style.left = left+'px'; pop.style.top = top+'px';
 }
 function closeCoPop(){ var p=document.getElementById('coPop'); if(p) p.hidden=true; }
+
+/* ---------- ask for updates by email (admin) ---------- */
+// Where replies can go: Paul's address on the access list first, then the one he signs in with
+function replyChoices(){ return [rosterRows.Paul, meEmail].filter(function(e,i,a){ return e && a.indexOf(e)===i; }); }
+function taskById(id){ return adminTasks.filter(function(t){ return t.id===id; })[0]; }
+// Who to ask: the owner and co-owners, or the leaders who haven't checked off a shared task. Never Paul himself.
+function askNames(t){
+  if(!t || t.status==='Completed') return [];
+  var did = sharedDone[t.id] || new Set();
+  var names = t._template ? leaderList().filter(function(n){ return !did.has(n); }) : [t.assignee].concat(t.co||[]);
+  return names.filter(function(n,i){ return n && n!=='Paul' && n!=='Leaders' && names.indexOf(n)===i; });
+}
+function plural(n, w){ return n+' '+w+(n===1?'':'s'); }
+function nameList(a){ return a.length<2 ? (a[0]||'') : a.slice(0,-1).join(', ')+' and '+a[a.length-1]; }
+function validEmail(e){ return /^[^\s@<>,;:"()[\]\\]+@[^\s@<>,;:"()[\]\\]+\.[a-z]{2,}$/i.test(e||''); }
+
+function setSelMode(on){
+  selMode=on; selIds.clear();
+  document.body.classList.toggle('selmode', on);
+  if(on && view!=='list') setView('list'); else rerender();
+  syncSel();
+}
+function pickBox(t){
+  var ok = askNames(t).length>0;
+  return '<input type="checkbox" class="pick" data-pick="'+esc(t.id)+'"'+(selIds.has(t.id)?' checked':'')+(ok?'':' disabled title="Nobody else to ask on this one"')+' aria-label="Select: '+esc(t.title)+'">';
+}
+function syncSel(){
+  document.querySelectorAll('[data-pick]').forEach(function(cb){ cb.checked = selIds.has(cb.dataset.pick); });
+  document.querySelectorAll('[data-all]').forEach(function(b){
+    b.textContent = b.dataset.all.split('|').every(function(id){ return selIds.has(id); }) ? 'Clear' : 'Select all';
+  });
+  $('#selCount').textContent = selIds.size ? plural(selIds.size,'task')+' selected' : 'Pick tasks to ask about';
+  $('#selGo').disabled = !selIds.size;
+}
+function wirePicks(){
+  document.querySelectorAll('[data-pick]').forEach(function(cb){
+    cb.addEventListener('change', function(){ cb.checked ? selIds.add(cb.dataset.pick) : selIds.delete(cb.dataset.pick); syncSel(); });
+  });
+  document.querySelectorAll('[data-all]').forEach(function(b){
+    b.addEventListener('click', function(){
+      var ids=b.dataset.all.split('|'), all=ids.every(function(id){ return selIds.has(id); });
+      ids.forEach(function(id){ all ? selIds.delete(id) : selIds.add(id); }); syncSel();
+    });
+  });
+  syncSel();
+}
+function toast(msg){
+  var t=document.getElementById('undoToast');
+  if(!t){ t=document.createElement('div'); t.id='undoToast'; document.body.appendChild(t); }
+  t.textContent=msg; t.className='show';
+  clearTimeout(undoTimer); undoTimer=setTimeout(function(){ t.className=''; }, 6000);
+}
+function savedEmails(){ try{ return JSON.parse(localStorage.getItem('aib-ask-emails'))||{}; }catch(e){ return {}; } }
+
+var ask=null;
+function openAsk(ids){
+  var tasks = ids.map(taskById).filter(function(t){ return askNames(t).length; })
+    .sort(function(a,b){ return (a.due||'9999').localeCompare(b.due||'9999'); });
+  if(!tasks.length) return;
+  var saved=savedEmails(), people=[];
+  tasks.forEach(function(t){ askNames(t).forEach(function(n){
+    var p=people.filter(function(x){ return x.name===n; })[0];
+    if(!p){ p={name:n, known:!!rosterRows[n], email:rosterRows[n]||saved[n]||'', on:true, ids:[]}; people.push(p); }
+    p.ids.push(t.id);
+  }); });
+  var one = tasks.length===1, replyTo='';
+  try{ replyTo=localStorage.getItem('aib-ask-reply')||''; }catch(e){}
+  ask={tasks:tasks, people:people, together:false, ready:null, busy:false};
+  var d=$('#askDlg');
+  d.innerHTML='<form novalidate><div class="ak-body"><h2 id="askTitle">Ask for an update</h2>'+
+    '<div role="group" aria-label="Who gets this">'+people.map(function(p,i){
+      return '<div class="ak-p"><label><input type="checkbox" data-pi="'+i+'" checked><b>'+esc(p.name)+'</b></label>'+
+        (p.known ? '<span class="em">'+esc(p.email)+'</span>' : '<input type="email" data-pe="'+i+'" value="'+esc(p.email)+'" placeholder="Add an email address" aria-label="Email for '+esc(p.name)+'" autocomplete="off">')+
+        (one ? '' : '<span class="ct">'+plural(p.ids.length,'task')+'</span>')+'</div>';
+    }).join('')+'</div>'+
+    (people.length>1 ? '<label class="ak-one"><input type="checkbox" id="akOne"><span>Put everyone on one email<small id="akOneNote"></small></span></label>' : '')+
+    '<label class="ak-l" for="akSubj">Subject</label><input type="text" id="akSubj" maxlength="200" value="'+esc(one ? 'Quick update: '+tasks[0].title.slice(0,120) : 'Quick update on your action items')+'">'+
+    '<label class="ak-l" for="akMsg">Message</label><textarea id="akMsg" maxlength="4000">'+
+      (one ? 'Could you send me a quick update on this? Where it stands, anything in your way, and when you expect to wrap it up.'
+           : 'Could you send me a quick update on each of these? Where it stands, anything in your way, and when you expect to wrap it up.')+'</textarea>'+
+    '<span class="ak-l">'+(one?'Task':'Tasks')+' in the email</span><ul class="ak-tasks">'+tasks.map(function(t){
+      return '<li>'+esc(t.title)+'<small'+(t.due && t.due<todayStr()?' class="late"':'')+'>'+esc([t._template?'All leaders':[t.assignee].concat(t.co||[]).join(', '), dueInfo(t.due,t.status).label, t.status].join(' · '))+'</small></li>';
+    }).join('')+'</ul>'+
+    '<div id="akReplyWrap" hidden><label class="ak-l" for="akReply">Replies go to</label><select id="akReply">'+replyChoices().map(function(e){ return '<option'+(e===replyTo?' selected':'')+'>'+e+'</option>'; }).join('')+'</select></div>'+
+    '<div style="height:12px"></div></div><div class="ak-foot" id="akFoot"></div></form>';
+  d.querySelector('form').addEventListener('submit', function(e){ e.preventDefault(); if(ask.ready) sendAsk(); });
+  d.oncancel=function(e){ if(ask && ask.busy) e.preventDefault(); };
+  d.querySelectorAll('[data-pi]').forEach(function(cb){ cb.addEventListener('change', function(){ people[+cb.dataset.pi].on=cb.checked; drawAskFoot(); }); });
+  d.querySelectorAll('[data-pe]').forEach(function(inp){ inp.addEventListener('input', function(){ people[+inp.dataset.pe].email=inp.value.trim(); drawAskFoot(); }); });
+  if($('#akOne')) $('#akOne').addEventListener('change', function(e){ ask.together=e.target.checked; drawAskFoot(); });
+  $('#akSubj').addEventListener('input', drawAskFoot); $('#akMsg').addEventListener('input', drawAskFoot);
+  $('#akReply').addEventListener('change', function(e){ try{ localStorage.setItem('aib-ask-reply', e.target.value); }catch(x){} });
+  drawAskFoot(); d.showModal();
+  var mine=ask;
+  sb.functions.invoke('request-update',{body:{action:'status'}}).then(function(r){ return !!(r && r.data && r.data.ready); }, function(){ return false; })
+    .then(function(ok){ if(ask===mine){ ask.ready=ok; drawAskFoot(); } });
+}
+// The emails that will go out: one per person, or a single one to everybody
+function askPlan(){
+  var on=ask.people.filter(function(p){ return p.on; });
+  function to(p){ return {name:p.name, email:p.email}; }
+  if(ask.together && on.length>1) return [{to:on.map(to), taskIds:ask.tasks.filter(function(t){ return on.some(function(p){ return p.ids.indexOf(t.id)>=0; }); }).map(function(t){ return t.id; })}];
+  return on.map(function(p){ return {to:[to(p)], taskIds:p.ids}; });
+}
+function askMailto(e){
+  var ts=e.taskIds.map(taskById).filter(Boolean);
+  var body='Hi '+nameList(e.to.map(function(r){ return r.name; }))+',\n\n'+$('#akMsg').value.trim()+'\n\n'+
+    ts.map(function(t){ return '- '+t.title+' ('+(e.to.length>1 ? t.assignee+'; ' : '')+dueInfo(t.due,t.status).label.replace(' · ',', ')+'; '+t.status+')'; }).join('\n')+'\n\nThanks,\nPaul';
+  return 'mailto:'+e.to.map(function(r){ return encodeURIComponent(r.email).replace('%40','@'); }).join(',')+'?subject='+encodeURIComponent($('#akSubj').value.trim())+'&body='+encodeURIComponent(body.replace(/\n/g,'\r\n'));
+}
+function drawAskFoot(err){
+  if(typeof err!=='string') err='';
+  var foot=$('#akFoot'), plan=askPlan(), msg='';
+  var on=ask.people.filter(function(p){ return p.on; });
+  var bad=on.filter(function(p){ return !validEmail(p.email); });
+  var ok=on.length && !bad.length && $('#akSubj').value.trim() && $('#akMsg').value.trim();
+  if($('#akOneNote')) $('#akOneNote').textContent = ask.together ? 'Everyone sees every task in this email.' : 'Otherwise each person gets one email with only their own tasks.';
+  $('#akReplyWrap').hidden = !ask.ready;
+  if(!on.length) msg='Pick at least one person.';
+  else if(bad.length) msg='Add an email for '+nameList(bad.map(function(p){ return p.name; }))+', or uncheck them.';
+  else if(ask.ready===false) msg='Sending from the board isn’t available right now, so this opens the email in your mail app.';
+  var btns='<button type="button" class="more" id="akCancel"'+(ask.busy?' disabled':'')+'>Cancel</button>';
+  if(ask.ready===false && ok){
+    btns+=plan.map(function(e){ return '<a class="go" href="'+esc(askMailto(e))+'">Open email'+(plan.length>1?' to '+esc(e.to[0].name):'')+'</a>'; }).join('');
+  } else {
+    btns+='<button type="submit" class="go"'+(!ok||!ask.ready||ask.busy?' disabled':'')+'>'+(ask.busy?'Sending…':(plan.length>1?'Send '+plan.length+' emails':'Send email'))+'</button>';
+  }
+  foot.innerHTML='<p class="ak-msg'+(err?' err':'')+'" role="status">'+esc(err||msg)+'</p>'+btns;
+  $('#akCancel').onclick=function(){ $('#askDlg').close(); };
+}
+async function sendAsk(){
+  if(ask.busy) return;
+  var plan=askPlan(), mine=ask, res=null;
+  if(!plan.length || plan.some(function(e){ return e.to.some(function(r){ return !validEmail(r.email); }); })) return;
+  var saved=savedEmails(); ask.people.forEach(function(p){ if(!p.known && p.on) saved[p.name]=p.email; });
+  try{ localStorage.setItem('aib-ask-emails', JSON.stringify(saved)); }catch(e){}
+  ask.busy=true; drawAskFoot();
+  try{ res=await sb.functions.invoke('request-update',{body:{action:'send', subject:$('#akSubj').value.trim(), message:$('#akMsg').value.trim(), replyTo:$('#akReply').value, emails:plan}}); }catch(e){ res={error:e}; }
+  if(ask!==mine) return;
+  ask.busy=false;
+  if(!res || res.error || !res.data || !res.data.results){
+    var why='';
+    try{ why=(await res.error.context.json()).error; }catch(e){}
+    drawAskFoot(why || 'Lost the connection while sending. Check your Gmail Sent folder before trying again.');
+    return;
+  }
+  var sent=[], failed=[];
+  res.data.results.forEach(function(r){ (r.ok?sent:failed).push(r); });
+  var sentNames=[].concat.apply([], sent.map(function(r){ return r.names; }));
+  if(!failed.length){
+    $('#askDlg').close();
+    if(selMode) setSelMode(false);
+    toast('Update request sent to '+nameList(sentNames)+'.');
+    return;
+  }
+  // Uncheck whoever already got theirs so trying again doesn't send it twice
+  ask.people.forEach(function(p,i){ if(sentNames.indexOf(p.name)>=0){ p.on=false; $('[data-pi="'+i+'"]').checked=false; } });
+  drawAskFoot((sentNames.length?'Sent to '+nameList(sentNames)+'. ':'')+'Not sent to '+nameList([].concat.apply([], failed.map(function(r){ return r.names; })))+': '+failed[0].error+'.');
+}
 
 /* ---------- scorecard (admin) ---------- */
 function renderScorecard(){
