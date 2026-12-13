@@ -1,0 +1,72 @@
+name: Notion and board sync
+
+# GitHub schedules are in UTC and can start 5-30 minutes late.
+#   12:10 UTC = 5:10 AM Mountain (standard time), 6:10 AM in summer: Notion -> board
+#   05:20 UTC = 10:20 PM Mountain (standard time), 11:20 PM in summer: board -> Notion
+on:
+  schedule:
+    - cron: "10 12 * * *"
+    - cron: "20 5 * * *"
+  workflow_dispatch:
+    inputs:
+      job:
+        description: Which sync to run
+        type: choice
+        options: [both, to-board, to-notion]
+        default: both
+      dry_run:
+        description: Dry run (read everything, change nothing)
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+  actions: write   # only used by the keep-alive step below
+
+concurrency:
+  group: notion-board-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+      DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run && '1' || '' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Check secrets are set up
+        id: secrets
+        run: |
+          if [ -z "$NOTION_TOKEN" ] || [ -z "$SUPABASE_SERVICE_ROLE_KEY" ]; then
+            echo "Secrets NOTION_TOKEN and SUPABASE_SERVICE_ROLE_KEY are not set yet; skipping. See tools/SYNC_SETUP.md." | tee -a "$GITHUB_STEP_SUMMARY"
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Notion -> board
+        if: steps.secrets.outputs.ready == 'true' && ((github.event_name == 'schedule' && github.event.schedule == '10 12 * * *') || (github.event_name == 'workflow_dispatch' && inputs.job != 'to-notion'))
+        run: python3 tools/notion_board_sync.py to-board
+
+      - name: Board -> Notion
+        if: steps.secrets.outputs.ready == 'true' && ((github.event_name == 'schedule' && github.event.schedule == '20 5 * * *') || (github.event_name == 'workflow_dispatch' && inputs.job != 'to-board'))
+        run: python3 tools/notion_board_sync.py to-notion
+
+      # GitHub turns off scheduled workflows after 60 days without commits.
+      # Re-enabling this workflow on the 1st of each month resets that clock.
+      - name: Keep schedule alive
+        if: github.event_name == 'schedule' && github.event.schedule == '10 12 * * *'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ "$(date -u +%d)" = "01" ]; then
+            gh api -X PUT "repos/${{ github.repository }}/actions/workflows/notion-board-sync.yml/enable" && echo "Schedule kept alive."
+          fi
