@@ -110,7 +110,7 @@ main{padding-bottom:64px}
 .pill option{color:var(--ink);background:var(--surface)}
 /* avatar */
 .av{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:700;color:#fff;letter-spacing:.02em;flex:none}
-/* owner (admin can reassign) */
+/* owner (Paul can reassign any task; teammates can reassign tasks they created) */
 .own{appearance:none;-webkit-appearance:none;border:none;border-radius:999px;height:28px;width:108px;padding:0 10px;font:inherit;font-size:12px;font-weight:700;color:#fff;cursor:pointer;text-align:center;text-align-last:center}
 .own option{color:var(--ink);background:var(--surface);font-weight:500}
 #newOwnerName{min-width:150px}
@@ -478,7 +478,7 @@ function nowIso(){ return new Date().toISOString(); }
 // map a DB row -> the flat shape the renderers use (due_date -> due)
 function fromRow(r){
   return {id:r.id, title:r.title, due:r.due_date||'', status:r.status, priority:r.priority||'',
-    notes:r.notes||'', assignee:r.assignee_name, _email:r.assignee_email, _template:r.template,
+    notes:r.notes||'', assignee:r.assignee_name, _email:r.assignee_email, _template:r.template, by:r.created_by||'',
     co:(r.collaborators||[]).filter(function(n){ return n && n!==r.assignee_name; }),
     _updated:r.updated_at||r.created_at||'', _completed:r.completed_at||'', _gstatus:r.status, repeat:r.repeat||''};
 }
@@ -518,6 +518,14 @@ function ownerNames(){ return ['Paul'].concat(ROSTER.map(function(r){return r.na
 function ownerOptions(sel, extra){
   return ownerNames().map(function(n){return '<option value="'+esc(n)+'"'+(n===sel?' selected':'')+'>'+esc(n)+'</option>';}).join('')+(extra||'');
 }
+// Teammates can hand a task to anyone except the shared "Leaders" group. The database enforces the same rule.
+function assignOptions(sel){
+  var names = ownerNames().filter(function(n){ return n!=='Leaders'; });
+  if(sel && names.indexOf(sel)<0) names.unshift(sel);
+  return names.map(function(n){ return '<option value="'+esc(n)+'"'+(n===sel?' selected':'')+'>'+esc(n)+(n===claimedName?' (me)':'')+'</option>'; }).join('');
+}
+function iCreated(t){ return !!t.by && t.by===myName(); }
+function canAssign(t){ return isAdmin || (!t._template && iCreated(t)); }
 async function loadPeople(){
   try{
     var res = await sb.from('people').select('name,sort,is_leader').order('sort',{ascending:true}).order('name',{ascending:true});
@@ -527,6 +535,12 @@ async function loadPeople(){
     }
   }catch(e){}
   if(isAdmin) refreshOwnerSelects();
+  else if(claimedName) refreshAssignSelect();
+}
+function refreshAssignSelect(){
+  var sel=$('#addAssignee'), keep=sel.value || claimedName;
+  sel.innerHTML = assignOptions(claimedName);
+  sel.value = keep; if(sel.value!==keep) sel.value = claimedName;
 }
 function refreshOwnerSelects(){
   var keepF = $('#fOwner').value || fOwner, keepA = $('#addAssignee').value || 'Paul';
@@ -678,6 +692,8 @@ function renderUnavailable(){
 var personalTasks = [];
 
 function initPersonal(){
+  $('#addAssignee').hidden=false; $('#addAssignee').setAttribute('aria-label','Assign to');
+  refreshAssignSelect();
   $('#whoami').hidden=false;
   $('#whoami').innerHTML = '<span class="wlong">Viewing as </span><b>'+esc(claimedName)+'</b> · <button class="switchlink" id="signoutBtn">Sign out</button>';
   $('#signoutBtn').addEventListener('click', function(){ sb.auth.signOut(); });
@@ -703,10 +719,17 @@ async function loadPersonal(){
 }
 
 function renderPersonal(){
-  renderStatline(personalTasks);
+  // Tasks you handed to someone else are theirs to finish, so they get their own section and stay out of your count
+  var mine = function(t){ return t._template || onTask(t, claimedName); };
+  renderStatline(personalTasks.filter(mine));
   var filtered = applyFilters(personalTasks);
   if(view==='board') renderBoard(filtered, false);
-  else renderTable(groupByDue(filtered), false);
+  else {
+    var groups = groupByDue(filtered.filter(mine));
+    var given = filtered.filter(function(t){ return !mine(t); });
+    if(given.length) groups.push({key:'given', label:'Assigned to others', count:given.length+(given.length===1?' task':' tasks'), tasks:given});
+    renderTable(groups, false);
+  }
 }
 
 /* ---------- admin ---------- */
@@ -867,8 +890,8 @@ function rowHtml(t, showAssignee){
       '<div class="cell">'+(ro
         ? '<span class="pill static '+stClass(t.status)+'">'+(mineDone?'Done':esc(t.status))+'</span>'
         : '<select class="pill '+stClass(t.status)+'" data-field="status" aria-label="Status">'+STATUS.map(function(s){return '<option'+(s===t.status?' selected':'')+'>'+s+'</option>';}).join('')+'</select>')+'</div>'+
-      '<div class="cell">'+(isAdmin
-        ? '<select class="own" data-act="owner" aria-label="Owner" title="Change owner" style="background:'+avColor(who)+'">'+ownerOptions(who)+(ownerNames().indexOf(who)<0?'<option selected>'+esc(who)+'</option>':'')+'</select>'
+      '<div class="cell">'+(canAssign(t)
+        ? '<select class="own" data-act="owner" aria-label="Owner" title="Change owner" style="background:'+avColor(who)+'">'+(isAdmin ? ownerOptions(who)+(ownerNames().indexOf(who)<0?'<option selected>'+esc(who)+'</option>':'') : assignOptions(who))+'</select>'
         : '<span class="av" style="background:'+avColor(who)+'" title="'+esc(who)+'">'+esc(initials(who))+'</span>')+'</div>'+
       '<div class="cell"><select class="pri '+(t.priority?'p-'+t.priority.toLowerCase():'')+'" data-field="priority" aria-label="Priority"'+(ro?' disabled':'')+'><option value="">—</option>'+PRIORITIES.map(function(p){return '<option'+(p===t.priority?' selected':'')+'>'+p+'</option>';}).join('')+'</select></div>'+
     '</div>'+
@@ -878,7 +901,7 @@ function rowHtml(t, showAssignee){
     (notesOpen ? '<div class="notesrow"><textarea data-field="notes" placeholder="'+(ro?'No notes':'Add notes…')+'" aria-label="Notes"'+(ro?' readonly':'')+'>'+esc(t.notes)+'</textarea></div>' : '')+
   '</div>';
 }
-function canDelete(t){ return isAdmin || (!t._template && t.assignee===claimedName); }
+function canDelete(t){ return isAdmin || (!t._template && (t.assignee===claimedName || iCreated(t))); }
 function mini(n){ return '<span class="mini" style="background:'+avColor(n)+'" title="'+esc(n)+'">'+esc(initials(n))+'</span>'; }
 // The small line under a title: co-owners, or progress on a shared leader task
 function subLine(t){
@@ -901,12 +924,13 @@ function subLine(t){
   var me = myName();
   var co = t.co || [];
   if(!isAdmin && t.assignee!==me){
-    parts.push('<span>Owned by '+mini(t.assignee)+' <b>'+esc(t.assignee)+'</b></span>');
+    parts.push('<span>'+(iCreated(t)?'Assigned to ':'Owned by ')+mini(t.assignee)+' <b>'+esc(t.assignee)+'</b></span>');
     var others = co.filter(function(n){ return n!==me; });
     if(others.length) parts.push('<span>also '+esc(others.join(', '))+'</span>');
   } else if(co.length){
     parts.push('<span>With '+co.map(mini).join('')+' <b>'+esc(co.join(', '))+'</b></span>');
   }
+  if(t.by && t.by!==me && t.by!=='Paul' && t.by!==t.assignee) parts.push('<span>From <b>'+esc(t.by)+'</b></span>');
   if(isAdmin) parts.push('<button type="button" class="colink'+(co.length?'':' add')+'" data-act="co">'+(co.length?'Edit co-owners':'+ Co-owner')+'</button>');
   return parts.length ? '<div class="subl">'+parts.join('')+'</div>' : '';
 }
@@ -987,6 +1011,12 @@ function showUndo(id, prevStatus){
   t.querySelector('button').onclick=function(){ t.className=''; patchTask(id,{status:prevStatus}); };
   clearTimeout(undoTimer); undoTimer=setTimeout(function(){ t.className=''; }, 6000);
 }
+function showToast(msg){
+  var t=document.getElementById('undoToast');
+  if(!t){ t=document.createElement('div'); t.id='undoToast'; document.body.appendChild(t); }
+  t.textContent=msg; t.className='show';
+  clearTimeout(undoTimer); undoTimer=setTimeout(function(){ t.className=''; }, 4000);
+}
 function markLongTitles(){
   document.querySelectorAll('.task .ttl').forEach(function(box){
     var inp = box.querySelector('input');
@@ -1034,8 +1064,11 @@ async function reassignTask(id, name){
   var patch = { assignee_name: name, updated_at: nowIso(),
     assignee_email: name==='Paul' ? ADMIN_EMAIL : (name==='Leaders' ? null : (rosterRows[name] || null)),
     template: name==='Leaders' };
-  try{ await sb.from('tasks').update(patch).eq('id', id); }catch(e){}
-  loadAdmin();
+  if(!isAdmin) patch = { assignee_name: name, updated_at: nowIso() };   // the database fills in the email
+  var res = null;
+  try{ res = await sb.from('tasks').update(patch).eq('id', id); }catch(e){ res = {error:e}; }
+  if(res && res.error) showToast('Couldn’t change the owner. Try again.');
+  isAdmin ? loadAdmin() : loadPersonal();
 }
 
 async function addOwner(name){
@@ -1057,14 +1090,16 @@ async function insertTask(name, task){
   var email = null, template = false;
   if(name==='Paul'){ email = ADMIN_EMAIL; }
   else if(name==='Leaders'){ template = true; }
-  else if(!isAdmin){ email = meEmail; }
+  else if(!isAdmin){ email = name===claimedName ? meEmail : null; }   // the database fills in other people's emails
   else { email = rosterRows[name] || null; }
   var row = {
     id: uid(), title: task.title, due_date: task.due || null, status: 'Not Started',
     priority: task.priority || '', notes: task.notes || '', assignee_name: name,
     assignee_email: email, template: template, repeat: task.repeat || '', created_at: nowIso(), updated_at: nowIso()
   };
-  try{ await sb.from('tasks').insert(row); }catch(e){}
+  var res = null;
+  try{ res = await sb.from('tasks').insert(row); }catch(e){ res = {error:e}; }
+  return !(res && res.error);
 }
 
 /* ---------- live sync ---------- */
@@ -1187,7 +1222,7 @@ function wireAddForm(adminMode){
     if(!title) return;
     var task = {title:title, due:$('#addDue').value||'', priority:$('#addPriority').value||'', notes:$('#addNotes').value||'', repeat:$('#addRepeat').value||''};
     if(task.repeat && !task.due) task.due = firstRepeatDue(task.repeat, todayStr());
-    var who = adminMode ? $('#addAssignee').value : claimedName;
+    var who = $('#addAssignee').value || claimedName;
     if(adminMode && who==='__new'){
       who = await addOwner($('#newOwnerName').value);
       if(!who){ $('#newOwnerName').focus(); return; }
@@ -1196,7 +1231,8 @@ function wireAddForm(adminMode){
       if(ownerNames().indexOf(who)<0){ $('#addAssignee').insertAdjacentHTML('afterbegin','<option value="'+esc(who)+'">'+esc(who)+'</option>'); }
       $('#addAssignee').value = who;
     }
-    await insertTask(who, task);
+    if(!await insertTask(who, task)){ showToast('Couldn’t add that task. Try again.'); return; }
+    if(!adminMode){ $('#addAssignee').value = claimedName; if(who!==claimedName) showToast('Assigned to '+who+'.'); }
     $('#addTitle').value=''; $('#addDue').value=''; setAddDueLabel(); $('#addPriority').value=''; $('#addNotes').value=''; $('#addRepeat').value='';
     adminMode ? loadAdmin() : loadPersonal();
     if(window.matchMedia('(max-width:720px)').matches) closeMobileAdd();
